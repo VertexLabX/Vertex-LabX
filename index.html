@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101010">
+<title>Vertex LabX | Veritas in Vertex</title>
+<style>
+:root{--bg:#0b0b0c;--panel:#141416;--panel2:#1c1c1f;--line:#303034;--text:#f4f4f5;--muted:#a5a5ad;--white:#fff;--accent:#d8d8dc;--max:1160px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;line-height:1.6}a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}button{cursor:pointer}.wrap{width:min(var(--max),calc(100% - 40px));margin:auto}.topbar{position:sticky;top:0;z-index:20;background:rgba(11,11,12,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.13em}.mark{width:34px;height:34px;border:1px solid #eee;display:grid;place-items:center;transform:rotate(45deg);font-size:14px}.mark span{transform:rotate(-45deg);font-weight:900}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.22em;font-weight:500;margin-top:-4px}.menu-wrap{position:relative}.menu-btn,.btn{border:1px solid #777;background:transparent;color:var(--text);padding:10px 16px;border-radius:3px;font-weight:650;letter-spacing:.03em}.menu-btn:hover,.btn:hover{background:#fff;color:#111}.menu{display:none;position:absolute;right:0;top:52px;width:245px;background:#171719;border:1px solid var(--line);padding:8px;box-shadow:0 18px 50px #0009}.menu.open{display:block}.menu a{display:block;padding:11px 12px;color:#ddd;border-bottom:1px solid #29292d;font-size:14px}.menu a:last-child{border:0}.menu a:hover{background:#29292d;color:#fff}.hero{padding:90px 0 72px;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 78% 15%,#29292d 0,transparent 42%),linear-gradient(135deg,#0b0b0c,#111113)}.eyebrow{color:#aaa;font-size:11px;letter-spacing:.24em;text-transform:uppercase}.hero h1{font-size:clamp(42px,8vw,82px);line-height:1.05;letter-spacing:-.055em;margin:18px 0 16px;max-width:850px}.hero p{color:#b7b7bd;max-width:620px;font-size:17px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.btn.primary{background:#f1f1f1;color:#111;border-color:#f1f1f1}.btn.primary:hover{background:#cfcfd2}.section{padding:72px 0;border-bottom:1px solid var(--line)}.section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px}.section h2{font-size:clamp(27px,4vw,42px);line-height:1.15;margin:8px 0}.section-intro{color:var(--muted);max-width:620px;margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:var(--panel);border:1px solid var(--line);padding:24px;min-height:190px;display:flex;flex-direction:column;align-items:flex-start}.card .num{font-size:11px;color:#888;letter-spacing:.18em}.card h3{font-size:21px;margin:14px 0 8px}.card p{color:var(--muted);font-size:14px;margin:0 0 20px}.card .link{margin-top:auto;font-size:13px;border-bottom:1px solid #888;padding-bottom:3px}.card:hover{border-color:#777;transform:translateY(-2px);transition:.2s}.split{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}.feature-panel{border:1px solid var(--line);background:linear-gradient(145deg,#1c1c1f,#101012);padding:30px;min-height:250px}.feature-panel h3{font-size:25px;margin:8px 0}.feature-panel p{color:var(--muted)}.tag{display:inline-block;border:1px solid #555;padding:4px 8px;font-size:10px;letter-spacing:.14em;color:#c9c9ce;text-transform:uppercase}.event{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}.event h3{margin:0 0 4px;font-size:18px}.event p{margin:0;color:var(--muted);font-size:13px}.status{font-size:10px;letter-spacing:.12em;border:1px solid #666;padding:5px 8px;color:#ddd;white-space:nowrap}.status.closed{color:#888;border-color:#444}.articles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.article{padding:22px;border:1px solid var(--line);background:#121214}.article small{color:#999;letter-spacing:.12em;text-transform:uppercase}.article h3{margin:12px 0 8px}.article p{font-size:14px;color:var(--muted)}.notice{background:#18181a;border-left:2px solid #aaa;padding:15px 18px;color:#bbb;font-size:13px;margin-top:20px}.footer{padding:35px 0;color:#888;font-size:12px}.footer-row{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.modal{display:none;position:fixed;inset:0;z-index:50;background:#000b;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.modal-box{width:min(560px,100%);max-height:90vh;overflow:auto;background:#171719;border:1px solid #555;padding:26px;position:relative}.close{position:absolute;right:14px;top:12px;background:none;border:0;color:#ddd;font-size:25px}.modal h2{margin:0 0 8px}.modal p{color:var(--muted);font-size:14px}.field{display:block;margin:14px 0}.field label{display:block;color:#bbb;font-size:12px;margin-bottom:6px}.field input,.field textarea,.field select{width:100%;padding:11px;background:#0e0e10;color:#fff;border:1px solid #444;border-radius:2px}.field textarea{min-height:100px;resize:vertical}.form-note{font-size:12px;color:#999}.toast{display:none;margin-top:14px;padding:12px;border:1px solid #777;color:#eee;font-size:13px}.toast.show{display:block}.profile-row{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.avatar{width:42px;height:42px;border:1px solid #777;display:grid;place-items:center;font-weight:800}.muted{color:var(--muted)}@media(max-width:760px){.grid,.articles,.split{grid-template-columns:1fr}.hero{padding:65px 0 55px}.section{padding:55px 0}.section-head{display:block}.event{align-items:flex-start;flex-direction:column}.nav{height:68px}.wrap{width:min(var(--max),calc(100% - 30px))}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="#home" aria-label="Vertex LabX home"><div class="mark"><span>V</span></div><div>VERTEX<small>LAB X</small></div></a>
+    <div class="menu-wrap">
+      <button class="menu-btn" id="menuBtn" aria-expanded="false">MENU&nbsp; ☰</button>
+      <nav class="menu" id="menu">
+        <a href="#investigation">Investigation</a><a href="#game-zone">Vertex Game Zone</a><a href="#method">Vertex Method</a><a href="#membership">Membership</a><a href="#achievements">Achievements</a><a href="#members">Member Profiles</a><a href="#" data-modal="loginModal">Member Login</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main id="home">
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Independent Investigation Organization</div>
+    <h1>Veritas in Vertex.</h1>
+    <p>We investigate questions, examine human psychology, and challenge minds through research, critical thinking, and strategic games.</p>
+    <div class="hero-actions"><a class="btn primary" href="#investigation">Explore Vertex</a><button class="btn" data-modal="caseModal">Submit a Case</button></div>
+  </div>
+</section>
+
+<section class="section" id="investigation">
+ <div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">01 / Core Division</div><h2>Investigation</h2><p class="section-intro">The public face of Vertex LabX. We examine questions and cases through structured inquiry, evidence, and critical analysis.</p></div><button class="btn" data-modal="caseModal">Submit a Case +</button></div>
+  <div class="grid">
+   <article class="card"><span class="num">01 — CASE INTAKE</span><h3>Submit a Case</h3><p>Share a question, puzzle, or issue for the team to review. Do not submit private or sensitive personal information.</p><a class="link" href="#" data-modal="caseModal">Open submission form ↗</a></article>
+   <article class="card"><span class="num">02 — PROCESS</span><h3>Research & Analysis</h3><p>Accepted cases may be assigned to members for lawful, ethical, evidence-based research.</p><a class="link" href="#achievements">View achievements ↗</a></article>
+   <article class="card"><span class="num">03 — OUTCOME</span><h3>Findings</h3><p>Public summaries can share useful conclusions while protecting privacy and respecting consent.</p><a class="link" href="#achievements">Explore findings ↗</a></article>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="game-zone">
+ <div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">02 / Member Events</div><h2>Vertex Game Zone</h2><p class="section-intro">A members-only arena for scheduled challenges, strategy games, logic games, and collaborative events.</p></div><span class="tag">Members only</span></div>
+  <div class="split">
+   <div class="feature-panel"><span class="tag">Event-based</span><h3>Games appear when an event is active.</h3><p>Members sign in to view available events. Selecting “Play Game” opens that event’s dedicated chat room. Events can be opened and closed by an administrator.</p><button class="btn primary" data-modal="loginModal">Member Login</button></div>
+   <div>
+    <div class="event"><div><h3>Logic Room — Sample Event</h3><p>Challenge format · Event preview</p></div><span class="status closed">NOT ACTIVE</span></div>
+    <div class="event"><div><h3>Strategy Trials — Sample Event</h3><p>Team-based · Event preview</p></div><span class="status closed">NOT ACTIVE</span></div>
+    <p class="form-note">These are preview entries only. Live events, member access, and chat rooms require the secure backend.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="method">
+ <div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">03 / Knowledge & Ideas</div><h2>Vertex Method</h2><p class="section-intro">A knowledge space for research summaries, psychology articles, thoughtful stories, and ideas worth examining.</p></div></div>
+  <div class="articles">
+   <article class="article"><small>Psychology / Article</small><h3>How We Make Decisions</h3><p>An introduction to the factors that shape everyday choices, from context to cognitive shortcuts.</p><a class="link" href="#" data-modal="articleModal">Read preview ↗</a></article>
+   <article class="article"><small>Research / Summary</small><h3>Observation and Evidence</h3><p>Why separating what we observe from what we assume is essential to responsible investigation.</p><a class="link" href="#" data-modal="articleModal">Read preview ↗</a></article>
+   <article class="article"><small>Stories / Collection</small><h3>Stories from the Vertex Desk</h3><p>A space for selected short stories and thought experiments from the community.</p><a class="link" href="#" data-modal="articleModal">Explore preview ↗</a></article>
+  </div>
+  <div class="notice">Vertex Method is an educational and research publication space, not a clinical psychology or mental-health assessment service. Articles and stories will be reviewed before publication.</div>
+ </div>
+</section>
+
+<section class="section" id="membership">
+ <div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">04 / Join the Lab</div><h2>Membership</h2><p class="section-intro">Membership is selective. Applicants complete an application and assessment, followed by an administrator review and conversation.</p></div><button class="btn primary" data-modal="joinModal">Apply for Membership</button></div>
+  <div class="grid">
+   <article class="card"><span class="num">01</span><h3>Application</h3><p>Tell us about your interests, skills, and motivation.</p></article>
+   <article class="card"><span class="num">02</span><h3>Assessment</h3><p>Answer questions designed to understand your reasoning and approach.</p></article>
+   <article class="card"><span class="num">03</span><h3>Review</h3><p>An administrator reviews applications and decides on membership.</p></article>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="achievements">
+ <div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">05 / Public Record</div><h2>Achievements</h2><p class="section-intro">Selected completed work and milestones, published only after review and privacy checks.</p></div></div>
+  <div class="feature-panel"><span class="tag">Coming soon</span><h3>Findings worth sharing.</h3><p>Verified case summaries and team achievements will appear here as the organization completes its work.</p></div>
+ </div>
+</section>
+
+<section class="section" id="members">
+ <div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">06 / The People</div><h2>Member Profiles</h2><p class="section-intro">Public profiles use member-assigned display names, not real names. Personal information remains private.</p></div></div>
+  <div class="profile-row"><div class="avatar">V</div><div><strong>Vertex Member</strong><div class="muted" style="font-size:13px">Member profile preview · Given name displayed publicly</div></div></div>
+  <p class="form-note">This is a layout preview, not a real member account.</p>
+ </div>
+</section>
+</main>
+
+<footer class="footer"><div class="wrap footer-row"><div>© 2026 Vertex LabX · Veritas in Vertex.</div><div>Investigate responsibly. Respect privacy. Seek evidence.</div></div></footer>
+
+<div class="modal" id="caseModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Submit a Case</h2><p>Share a case for review. This preview does not send or store submissions.</p><form data-demo-form><div class="field"><label>Case title</label><input required placeholder="Give your case a clear title"></div><div class="field"><label>Category</label><select><option>General Investigation</option><option>Research Question</option><option>Logic / Problem</option><option>Other</option></select></div><div class="field"><label>Description</label><textarea required placeholder="Explain the question or issue..."></textarea></div><div class="field"><label>Reference link (optional)</label><input type="url" placeholder="https://"></div><div class="field"><label>Attachment (optional)</label><input type="file" accept="image/*,video/*,.pdf"></div><div class="field"><label>Contact email (optional)</label><input type="email" placeholder="you@example.com"></div><button class="btn primary" type="submit">Submit Preview</button><div class="toast">Demo only: submission is not stored or sent. Backend setup is required.</div></form></div></div>
+
+<div class="modal" id="joinModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Membership Application</h2><p>Preview application. Final assessment and admin approval will be connected later.</p><form data-demo-form><div class="field"><label>Preferred given name</label><input required placeholder="A public display name"></div><div class="field"><label>Why do you want to join Vertex LabX?</label><textarea required></textarea></div><div class="field"><label>Which division interests you?</label><select><option>Investigation</option><option>Psychological Research</option><option>Vertex Game Zone</option><option>Vertex Method</option></select></div><button class="btn primary" type="submit">Submit Preview</button><div class="toast">Demo only: application is not stored or sent.</div></form></div></div>
+
+<div class="modal" id="loginModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Member Login</h2><p>Member authentication is not connected in this prototype.</p><form data-demo-form><div class="field"><label>Username or member ID</label><input required></div><div class="field"><label>Password</label><input type="password" required></div><button class="btn primary" type="submit">Sign In Preview</button><div class="toast">Demo only: no login takes place. Secure authentication must be configured before launch.</div></form></div></div>
+
+<div class="modal" id="articleModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Vertex Method</h2><p>This is a sample article preview. Full articles, research summaries, and stories will be added after editorial review.</p><div class="notice">Content will distinguish evidence, interpretation, and opinion. Psychological topics will be presented for education, not diagnosis.</div></div></div>
+
+<script>
+const menuBtn=document.getElementById('menuBtn'),menu=document.getElementById('menu');
+menuBtn.addEventListener('click',()=>{const open=menu.classList.toggle('open');menuBtn.setAttribute('aria-expanded',open?'true':'false')});
+document.querySelectorAll('.menu a[href^="#"]').forEach(a=>a.addEventListener('click',()=>menu.classList.remove('open')));
+function openModal(id){document.getElementById(id)?.classList.add('show')}
+document.querySelectorAll('[data-modal]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openModal(el.dataset.modal);menu.classList.remove('open')}));
+document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',()=>el.closest('.modal').classList.remove('show')));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
+document.querySelectorAll('[data-demo-form]').forEach(form=>form.addEventListener('submit',e=>{e.preventDefault();form.querySelector('.toast').classList.add('show')}));
+</script>
+</body>
+</html>
