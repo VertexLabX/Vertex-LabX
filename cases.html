@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101010">
-<title>Case Management | Vertex LabX</title>
+<title>Case Review | Vertex LabX</title>
 
 <style>
 :root {
@@ -34,17 +34,10 @@ header {
   padding-bottom:20px;
 }
 h1 { font-size:24px; margin:0; }
-h2 { font-size:19px; }
-p { color:var(--muted); }
-button, select {
-  background:#202023;
-  color:white;
-  border:1px solid #45454b;
-  border-radius:7px;
-  padding:10px;
-  cursor:pointer;
-}
-button:hover { background:#343438; }
+h2 { font-size:20px; }
+h3 { font-size:16px; }
+p { line-height:1.6; }
+.muted { color:var(--muted); font-size:13px; }
 .panel {
   background:var(--panel);
   border:1px solid var(--line);
@@ -52,6 +45,34 @@ button:hover { background:#343438; }
   padding:18px;
   margin-top:22px;
 }
+input, select, textarea {
+  width:100%;
+  background:#202023;
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  padding:11px;
+  font:inherit;
+}
+textarea { min-height:100px; resize:vertical; }
+button {
+  background:#202023;
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  padding:10px 14px;
+  cursor:pointer;
+}
+button:hover { background:#343438; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.primary { background:#f2f2f2; color:#111; }
+.filters, .actions {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:14px;
+}
+.filters > * { flex:1; min-width:160px; }
 .case {
   border:1px solid var(--line);
   border-radius:9px;
@@ -64,26 +85,42 @@ button:hover { background:#343438; }
   gap:12px;
   flex-wrap:wrap;
 }
-.case-code {
-  font-size:17px;
-  font-weight:bold;
-  letter-spacing:1px;
+.case-code { font-size:17px; font-weight:bold; }
+.tag {
+  border:1px solid #555;
+  border-radius:20px;
+  padding:5px 10px;
+  font-size:12px;
+  color:#ddd;
 }
-.meta { color:var(--muted); font-size:13px; }
-.controls {
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-  margin-top:15px;
+.field { margin-top:16px; }
+.field label {
+  display:block;
+  font-size:13px;
+  color:var(--muted);
+  margin-bottom:7px;
 }
-.controls select { flex:1; min-width:150px; }
-.save { background:#f2f2f2; color:#111; }
-#message { min-height:20px; }
-.hidden { display:none; }
+.detail-box {
+  background:#202023;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:12px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.6;
+}
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.hidden { display:none !important; }
 .empty { text-align:center; padding:30px; color:var(--muted); }
-@media(max-width:500px) {
-  body { padding:13px; }
+#message { min-height:20px; }
+@media(max-width:600px) {
+  body { padding:12px; }
   .panel { padding:13px; }
+  .grid { grid-template-columns:1fr; }
 }
 </style>
 </head>
@@ -94,16 +131,113 @@ button:hover { background:#343438; }
 <header>
   <div>
     <h1>VERTEX LABX</h1>
-    <p>Case Management</p>
+    <p class="muted">Case Review & Investigation Management</p>
   </div>
-  <button id="logoutBtn">Logout</button>
+  <div class="actions">
+    <button id="refreshBtn">Refresh</button>
+    <button id="logoutBtn">Logout</button>
+  </div>
 </header>
 
 <section class="panel">
   <h2>Investigation Cases</h2>
-  <p id="message">Checking authorization...</p>
+  <p id="message" class="muted">Checking authorization...</p>
+
+  <div class="filters">
+    <input id="searchInput" placeholder="Search by case code or title...">
+
+    <select id="statusFilter">
+      <option value="">All Statuses</option>
+      <option value="pending">Pending</option>
+      <option value="under_review">Under Review</option>
+      <option value="accepted">Accepted</option>
+      <option value="rejected">Rejected</option>
+      <option value="solved">Solved</option>
+    </select>
+  </div>
+
   <div id="caseList"></div>
-  <button id="refreshBtn">Refresh Cases</button>
+</section>
+
+<section class="panel hidden" id="detailPanel">
+  <div class="case-top">
+    <h2>Case Details & Review</h2>
+    <button id="closeDetailsBtn">Close</button>
+  </div>
+
+  <p id="detailCode" class="muted"></p>
+
+  <div class="field">
+    <label>Case Title</label>
+    <div id="detailTitle" class="detail-box"></div>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label>Category</label>
+      <div id="detailCategory" class="detail-box"></div>
+    </div>
+    <div class="field">
+      <label>Submitted At</label>
+      <div id="detailDate" class="detail-box"></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Description</label>
+    <div id="detailDescription" class="detail-box"></div>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label>Submitter Email</label>
+      <div id="detailEmail" class="detail-box"></div>
+    </div>
+    <div class="field">
+      <label>Submitter User ID</label>
+      <div id="detailSubmitter" class="detail-box"></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Assign Member</label>
+    <select id="assignedMember">
+      <option value="">Unassigned</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>Case Status</label>
+    <select id="reviewStatus">
+      <option value="pending">Pending</option>
+      <option value="under_review">Under Review</option>
+      <option value="accepted">Accepted</option>
+      <option value="rejected">Rejected</option>
+      <option value="solved">Solved</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>Public Summary</label>
+    <textarea id="publicSummary"
+      placeholder="Write a summary approved for public viewing..."></textarea>
+  </div>
+
+  <div class="field">
+    <label>Rejection Reason (Admin Record)</label>
+    <textarea id="rejectionReason"
+      placeholder="Write the reason if the case is rejected..."></textarea>
+  </div>
+
+  <div class="field">
+    <label>Previous Review Information</label>
+    <div id="reviewInfo" class="detail-box muted"></div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="saveReviewBtn">Save Review</button>
+  </div>
+  <p id="saveMessage" class="muted"></p>
 </section>
 
 </div>
@@ -124,8 +258,12 @@ const vertexSupabase = window.supabase.createClient(
 
 const message = document.getElementById('message');
 const caseList = document.getElementById('caseList');
+const detailPanel = document.getElementById('detailPanel');
 
+let currentUser = null;
+let allCases = [];
 let members = [];
+let selectedCase = null;
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -135,6 +273,10 @@ function escapeHTML(value) {
     '"':'&quot;',
     "'":'&#039;'
   })[char]);
+}
+
+function showValue(value) {
+  return value ? escapeHTML(value) : 'Not provided';
 }
 
 async function verifyAdmin() {
@@ -163,6 +305,7 @@ async function verifyAdmin() {
     return false;
   }
 
+  currentUser = session.user;
   return true;
 }
 
@@ -173,20 +316,31 @@ async function loadMembers() {
     .eq('role', 'member')
     .order('display_name');
 
-  if (error) {
-    throw error;
-  }
-
+  if (error) throw error;
   members = data || [];
 }
 
 async function loadCases() {
   message.textContent = 'Loading cases...';
-  caseList.innerHTML = '';
 
   const { data, error } = await vertexSupabase
     .from('cases')
-    .select('id, case_code, status, assigned_member, created_at')
+    .select(`
+      id,
+      case_code,
+      title,
+      description,
+      category,
+      status,
+      submitted_by,
+      submitter_email,
+      assigned_member,
+      public_summary,
+      reviewed_at,
+      reviewed_by,
+      rejection_reason,
+      created_at
+    `)
     .order('created_at', { ascending:false });
 
   if (error) {
@@ -194,23 +348,38 @@ async function loadCases() {
     return;
   }
 
-  if (!data || data.length === 0) {
-    message.textContent = 'No cases found.';
+  allCases = data || [];
+  renderCases();
+}
+
+function renderCases() {
+  const search = document.getElementById('searchInput')
+    .value.trim().toLowerCase();
+
+  const status = document.getElementById('statusFilter').value;
+
+  const filtered = allCases.filter(item => {
+    const matchesSearch =
+      String(item.case_code || '').toLowerCase().includes(search) ||
+      String(item.title || '').toLowerCase().includes(search);
+
+    const matchesStatus = !status || item.status === status;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  caseList.innerHTML = '';
+
+  message.textContent =
+    filtered.length + ' case(s) displayed.';
+
+  if (!filtered.length) {
     caseList.innerHTML =
-      '<div class="empty">No investigation cases yet.</div>';
+      '<div class="empty">No matching cases found.</div>';
     return;
   }
 
-  message.textContent = data.length + ' case(s) found.';
-
-  data.forEach(item => {
-    const memberOptions = members.map(member => `
-      <option value="${escapeHTML(member.id)}"
-        ${item.assigned_member === member.id ? 'selected' : ''}>
-        ${escapeHTML(member.display_name || 'Unnamed Member')}
-      </option>
-    `).join('');
-
+  filtered.forEach(item => {
     const card = document.createElement('div');
     card.className = 'case';
 
@@ -218,72 +387,154 @@ async function loadCases() {
       <div class="case-top">
         <div>
           <div class="case-code">
-            ${escapeHTML(item.case_code || 'No Case Code')}
+            ${showValue(item.case_code)}
           </div>
-          <div class="meta">
-            ID: ${escapeHTML(item.id)}
+          <h3>${showValue(item.title)}</h3>
+          <div class="muted">
+            ${showValue(item.category)}
           </div>
         </div>
-        <div class="meta">
-          ${item.created_at
-            ? escapeHTML(new Date(item.created_at).toLocaleString())
-            : 'Date unavailable'}
-        </div>
+        <span class="tag">${escapeHTML(item.status)}</span>
       </div>
 
-      <div class="controls">
-        <select class="status-select">
-          <option value="pending">Pending</option>
-          <option value="under_review">Under Review</option>
-          <option value="accepted">Accepted</option>
-          <option value="rejected">Rejected</option>
-          <option value="solved">Solved</option>
-        </select>
+      <p class="muted">
+        Submitted:
+        ${item.created_at
+          ? escapeHTML(new Date(item.created_at).toLocaleString())
+          : 'Unavailable'}
+      </p>
 
-        <select class="member-select">
-          <option value="">Unassigned</option>
-          ${memberOptions}
-        </select>
-
-        <button class="save">Save Changes</button>
-      </div>
+      <button class="openCaseBtn">Open Case & Review</button>
     `;
 
-    const statusSelect = card.querySelector('.status-select');
-    const memberSelect = card.querySelector('.member-select');
-    const saveButton = card.querySelector('.save');
-
-    statusSelect.value = item.status || 'pending';
-
-    saveButton.addEventListener('click', async () => {
-      saveButton.disabled = true;
-      saveButton.textContent = 'Saving...';
-
-      const { error: updateError } = await vertexSupabase
-        .from('cases')
-        .update({
-          status: statusSelect.value,
-          assigned_member: memberSelect.value || null
-        })
-        .eq('id', item.id);
-
-      if (updateError) {
-        alert('Update failed: ' + updateError.message);
-      } else {
-        alert('Case updated successfully!');
-      }
-
-      saveButton.disabled = false;
-      saveButton.textContent = 'Save Changes';
-    });
+    card.querySelector('.openCaseBtn')
+      .addEventListener('click', () => openCase(item.id));
 
     caseList.appendChild(card);
   });
 }
 
+function openCase(id) {
+  const item = allCases.find(c => c.id === id);
+  if (!item) return;
+
+  selectedCase = item;
+
+  document.getElementById('detailCode').textContent =
+    'Case Code: ' + (item.case_code || 'Unavailable');
+
+  document.getElementById('detailTitle').textContent =
+    item.title || 'Not provided';
+
+  document.getElementById('detailCategory').textContent =
+    item.category || 'Not provided';
+
+  document.getElementById('detailDate').textContent =
+    item.created_at
+      ? new Date(item.created_at).toLocaleString()
+      : 'Unavailable';
+
+  document.getElementById('detailDescription').textContent =
+    item.description || 'Not provided';
+
+  document.getElementById('detailEmail').textContent =
+    item.submitter_email || 'Not provided';
+
+  document.getElementById('detailSubmitter').textContent =
+    item.submitted_by || 'Not provided';
+
+  document.getElementById('reviewStatus').value =
+    item.status || 'pending';
+
+  document.getElementById('publicSummary').value =
+    item.public_summary || '';
+
+  document.getElementById('rejectionReason').value =
+    item.rejection_reason || '';
+
+  const memberSelect = document.getElementById('assignedMember');
+
+  memberSelect.innerHTML =
+    '<option value="">Unassigned</option>';
+
+  members.forEach(member => {
+    const option = document.createElement('option');
+    option.value = member.id;
+    option.textContent =
+      member.display_name || 'Unnamed Member';
+    memberSelect.appendChild(option);
+  });
+
+  memberSelect.value = item.assigned_member || '';
+
+  document.getElementById('reviewInfo').textContent =
+    'Reviewed at: ' +
+    (item.reviewed_at
+      ? new Date(item.reviewed_at).toLocaleString()
+      : 'Not reviewed') +
+    '\nReviewed by: ' +
+    (item.reviewed_by || 'Not available');
+
+  document.getElementById('saveMessage').textContent = '';
+
+  detailPanel.classList.remove('hidden');
+  detailPanel.scrollIntoView({ behavior:'smooth' });
+}
+
+async function saveReview() {
+  if (!selectedCase) return;
+
+  const saveButton = document.getElementById('saveReviewBtn');
+  const saveMessage = document.getElementById('saveMessage');
+
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving...';
+  saveMessage.textContent = '';
+
+  const updatedData = {
+    status: document.getElementById('reviewStatus').value,
+    assigned_member:
+      document.getElementById('assignedMember').value || null,
+    public_summary:
+      document.getElementById('publicSummary').value.trim() || null,
+    rejection_reason:
+      document.getElementById('rejectionReason').value.trim() || null,
+    reviewed_at: new Date().toISOString(),
+    reviewed_by: currentUser.id
+  };
+
+  const { data, error } = await vertexSupabase
+    .from('cases')
+    .update(updatedData)
+    .eq('id', selectedCase.id)
+    .select('id');
+
+  if (error) {
+    saveMessage.textContent =
+      'Save failed: ' + error.message;
+  } else if (!data || data.length === 0) {
+    saveMessage.textContent =
+      'No case was updated. Check database permissions.';
+  } else {
+    saveMessage.textContent = 'Review saved successfully!';
+
+    await loadCases();
+
+    const updatedCase = allCases.find(
+      c => c.id === selectedCase.id
+    );
+
+    if (updatedCase) {
+      openCase(updatedCase.id);
+    }
+  }
+
+  saveButton.disabled = false;
+  saveButton.textContent = 'Save Review';
+}
+
 async function startPanel() {
   const authorized = await verifyAdmin();
-
   if (!authorized) return;
 
   try {
@@ -294,8 +545,23 @@ async function startPanel() {
   }
 }
 
+document.getElementById('searchInput')
+  .addEventListener('input', renderCases);
+
+document.getElementById('statusFilter')
+  .addEventListener('change', renderCases);
+
 document.getElementById('refreshBtn')
   .addEventListener('click', startPanel);
+
+document.getElementById('closeDetailsBtn')
+  .addEventListener('click', () => {
+    detailPanel.classList.add('hidden');
+    selectedCase = null;
+  });
+
+document.getElementById('saveReviewBtn')
+  .addEventListener('click', saveReview);
 
 document.getElementById('logoutBtn')
   .addEventListener('click', async () => {
