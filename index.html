@@ -106,8 +106,15 @@
 <div class="modal" id="loginModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Member Login</h2><p>Member authentication is not connected in this prototype.</p><form data-demo-form><div class="field"><label>Username or member ID</label><input required></div><div class="field"><label>Password</label><input type="password" required></div><button class="btn primary" type="submit">Sign In Preview</button><div class="toast">Demo only: no login takes place. Secure authentication must be configured before launch.</div></form></div></div>
 
 <div class="modal" id="articleModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Vertex Method</h2><p>This is a sample article preview. Full articles, research summaries, and stories will be added after editorial review.</p><div class="notice">Content will distinguish evidence, interpretation, and opinion. Psychological topics will be presented for education, not diagnosis.</div></div></div>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = 'YOUR_PROJECT_URL';
+const SUPABASE_PUBLISHABLE_KEY = 'YOUR_PUBLISHABLE_KEY';
+
+const vertexSupabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
 const menuBtn=document.getElementById('menuBtn'),menu=document.getElementById('menu');
 menuBtn.addEventListener('click',()=>{const open=menu.classList.toggle('open');menuBtn.setAttribute('aria-expanded',open?'true':'false')});
 document.querySelectorAll('.menu a[href^="#"]').forEach(a=>a.addEventListener('click',()=>menu.classList.remove('open')));
