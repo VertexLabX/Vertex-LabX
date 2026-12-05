@@ -1,0 +1,309 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101010">
+<title>Case Management | Vertex LabX</title>
+
+<style>
+:root {
+  --bg:#0b0b0c;
+  --panel:#151517;
+  --line:#303034;
+  --text:#f5f5f5;
+  --muted:#99999f;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  padding:20px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+.container { max-width:1100px; margin:auto; }
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  border-bottom:1px solid var(--line);
+  padding-bottom:20px;
+}
+h1 { font-size:24px; margin:0; }
+h2 { font-size:19px; }
+p { color:var(--muted); }
+button, select {
+  background:#202023;
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  padding:10px;
+  cursor:pointer;
+}
+button:hover { background:#343438; }
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:18px;
+  margin-top:22px;
+}
+.case {
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:16px;
+  margin-top:14px;
+}
+.case-top {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.case-code {
+  font-size:17px;
+  font-weight:bold;
+  letter-spacing:1px;
+}
+.meta { color:var(--muted); font-size:13px; }
+.controls {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:15px;
+}
+.controls select { flex:1; min-width:150px; }
+.save { background:#f2f2f2; color:#111; }
+#message { min-height:20px; }
+.hidden { display:none; }
+.empty { text-align:center; padding:30px; color:var(--muted); }
+@media(max-width:500px) {
+  body { padding:13px; }
+  .panel { padding:13px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p>Case Management</p>
+  </div>
+  <button id="logoutBtn">Logout</button>
+</header>
+
+<section class="panel">
+  <h2>Investigation Cases</h2>
+  <p id="message">Checking authorization...</p>
+  <div id="caseList"></div>
+  <button id="refreshBtn">Refresh Cases</button>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL =
+'https://xnwnzhhtziejtnxtvfay.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY =
+'YOUR_PUBLISHABLE_KEY';
+
+const vertexSupabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const message = document.getElementById('message');
+const caseList = document.getElementById('caseList');
+
+let members = [];
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#039;'
+  })[char]);
+}
+
+async function verifyAdmin() {
+  const { data: { session }, error } =
+    await vertexSupabase.auth.getSession();
+
+  if (error || !session) {
+    location.href = 'admin.html';
+    return false;
+  }
+
+  const { data: profile, error: profileError } =
+    await vertexSupabase
+      .from('profiles')
+      .select('role')
+      .eq('id', session.user.id)
+      .single();
+
+  if (
+    profileError ||
+    !profile ||
+    !['owner', 'admin'].includes(profile.role)
+  ) {
+    await vertexSupabase.auth.signOut();
+    message.textContent = 'Access denied.';
+    return false;
+  }
+
+  return true;
+}
+
+async function loadMembers() {
+  const { data, error } = await vertexSupabase
+    .from('profiles')
+    .select('id, display_name')
+    .eq('role', 'member')
+    .order('display_name');
+
+  if (error) {
+    throw error;
+  }
+
+  members = data || [];
+}
+
+async function loadCases() {
+  message.textContent = 'Loading cases...';
+  caseList.innerHTML = '';
+
+  const { data, error } = await vertexSupabase
+    .from('cases')
+    .select('id, case_code, status, assigned_member, created_at')
+    .order('created_at', { ascending:false });
+
+  if (error) {
+    message.textContent = 'Could not load cases: ' + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    message.textContent = 'No cases found.';
+    caseList.innerHTML =
+      '<div class="empty">No investigation cases yet.</div>';
+    return;
+  }
+
+  message.textContent = data.length + ' case(s) found.';
+
+  data.forEach(item => {
+    const memberOptions = members.map(member => `
+      <option value="${escapeHTML(member.id)}"
+        ${item.assigned_member === member.id ? 'selected' : ''}>
+        ${escapeHTML(member.display_name || 'Unnamed Member')}
+      </option>
+    `).join('');
+
+    const card = document.createElement('div');
+    card.className = 'case';
+
+    card.innerHTML = `
+      <div class="case-top">
+        <div>
+          <div class="case-code">
+            ${escapeHTML(item.case_code || 'No Case Code')}
+          </div>
+          <div class="meta">
+            ID: ${escapeHTML(item.id)}
+          </div>
+        </div>
+        <div class="meta">
+          ${item.created_at
+            ? escapeHTML(new Date(item.created_at).toLocaleString())
+            : 'Date unavailable'}
+        </div>
+      </div>
+
+      <div class="controls">
+        <select class="status-select">
+          <option value="pending">Pending</option>
+          <option value="under_review">Under Review</option>
+          <option value="accepted">Accepted</option>
+          <option value="rejected">Rejected</option>
+          <option value="solved">Solved</option>
+        </select>
+
+        <select class="member-select">
+          <option value="">Unassigned</option>
+          ${memberOptions}
+        </select>
+
+        <button class="save">Save Changes</button>
+      </div>
+    `;
+
+    const statusSelect = card.querySelector('.status-select');
+    const memberSelect = card.querySelector('.member-select');
+    const saveButton = card.querySelector('.save');
+
+    statusSelect.value = item.status || 'pending';
+
+    saveButton.addEventListener('click', async () => {
+      saveButton.disabled = true;
+      saveButton.textContent = 'Saving...';
+
+      const { error: updateError } = await vertexSupabase
+        .from('cases')
+        .update({
+          status: statusSelect.value,
+          assigned_member: memberSelect.value || null
+        })
+        .eq('id', item.id);
+
+      if (updateError) {
+        alert('Update failed: ' + updateError.message);
+      } else {
+        alert('Case updated successfully!');
+      }
+
+      saveButton.disabled = false;
+      saveButton.textContent = 'Save Changes';
+    });
+
+    caseList.appendChild(card);
+  });
+}
+
+async function startPanel() {
+  const authorized = await verifyAdmin();
+
+  if (!authorized) return;
+
+  try {
+    await loadMembers();
+    await loadCases();
+  } catch (error) {
+    message.textContent = 'Error: ' + error.message;
+  }
+}
+
+document.getElementById('refreshBtn')
+  .addEventListener('click', startPanel);
+
+document.getElementById('logoutBtn')
+  .addEventListener('click', async () => {
+    await vertexSupabase.auth.signOut();
+    location.href = 'admin.html';
+  });
+
+startPanel();
+</script>
+</body>
+</html>
