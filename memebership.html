@@ -1,0 +1,439 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101010">
+<title>Membership Management | Vertex LabX</title>
+
+<style>
+:root {
+  --bg:#0b0b0c;
+  --panel:#151517;
+  --line:#303034;
+  --text:#f5f5f5;
+  --muted:#99999f;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  padding:20px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+.container { max-width:1100px; margin:auto; }
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  border-bottom:1px solid var(--line);
+  padding-bottom:20px;
+}
+h1 { font-size:24px; margin:0; }
+h2 { font-size:20px; }
+h3 { font-size:16px; }
+p { line-height:1.6; }
+.muted { color:var(--muted); font-size:13px; }
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:18px;
+  margin-top:22px;
+}
+input, select {
+  width:100%;
+  background:#202023;
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  padding:11px;
+  font:inherit;
+}
+button {
+  background:#202023;
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  padding:10px 14px;
+  cursor:pointer;
+}
+button:hover { background:#343438; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.primary { background:#f2f2f2; color:#111; }
+.filters, .actions {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:14px;
+}
+.filters > * { flex:1; min-width:160px; }
+.application {
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:16px;
+  margin-top:14px;
+}
+.top {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.tag {
+  border:1px solid #555;
+  border-radius:20px;
+  padding:5px 10px;
+  font-size:12px;
+}
+.detail {
+  background:#202023;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:12px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.6;
+}
+.field { margin-top:16px; }
+.field label {
+  display:block;
+  color:var(--muted);
+  font-size:13px;
+  margin-bottom:7px;
+}
+.hidden { display:none !important; }
+.empty { text-align:center; padding:30px; color:var(--muted); }
+#message { min-height:20px; }
+@media(max-width:600px) {
+  body { padding:12px; }
+  .panel { padding:13px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Membership Management</p>
+  </div>
+  <div class="actions">
+    <button id="refreshBtn">Refresh</button>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Membership Applications</h2>
+  <p id="message" class="muted">Checking authorization...</p>
+
+  <div class="filters">
+    <input id="searchInput"
+      placeholder="Search name or email...">
+
+    <select id="statusFilter">
+      <option value="">All Statuses</option>
+      <option value="pending">Pending</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+    </select>
+  </div>
+
+  <div id="applicationList"></div>
+</section>
+
+<section class="panel hidden" id="detailPanel">
+  <div class="top">
+    <h2>Application Details</h2>
+    <button id="closeBtn">Close</button>
+  </div>
+
+  <div class="field">
+    <label>Applicant Name</label>
+    <div id="detailName" class="detail"></div>
+  </div>
+
+  <div class="field">
+    <label>Contact Email</label>
+    <div id="detailEmail" class="detail"></div>
+  </div>
+
+  <div class="field">
+    <label>Motivation</label>
+    <div id="detailMotivation" class="detail"></div>
+  </div>
+
+  <div class="field">
+    <label>Application Date</label>
+    <div id="detailDate" class="detail"></div>
+  </div>
+
+  <div class="field">
+    <label>Current Status</label>
+    <select id="newStatus">
+      <option value="pending">Pending</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+    </select>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="saveBtn">Save Status</button>
+  </div>
+
+  <p id="saveMessage" class="muted"></p>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL =
+'https://xnwnzhhtziejtnxtvfay.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY =
+'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+
+const vertexSupabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const message = document.getElementById('message');
+const applicationList =
+  document.getElementById('applicationList');
+
+let applications = [];
+let selectedApplication = null;
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#039;'
+  })[char]);
+}
+
+async function verifyAdmin() {
+  const { data: { session }, error } =
+    await vertexSupabase.auth.getSession();
+
+  if (error || !session) {
+    location.href = 'admin.html';
+    return false;
+  }
+
+  const { data: profile, error: profileError } =
+    await vertexSupabase
+      .from('profiles')
+      .select('role')
+      .eq('id', session.user.id)
+      .single();
+
+  if (
+    profileError ||
+    !profile ||
+    !['owner', 'admin'].includes(profile.role)
+  ) {
+    await vertexSupabase.auth.signOut();
+    message.textContent = 'Access denied.';
+    return false;
+  }
+
+  return true;
+}
+
+async function loadApplications() {
+  message.textContent = 'Loading applications...';
+  applicationList.innerHTML = '';
+
+  const { data, error } = await vertexSupabase
+    .from('membership_applications')
+    .select('id, display_name, contact_email, motivation, status, created_at')
+    .order('created_at', { ascending:false });
+
+  if (error) {
+    message.textContent =
+      'Loading failed: ' + error.message;
+    return;
+  }
+
+  applications = data || [];
+  renderApplications();
+}
+
+function renderApplications() {
+  const search = document.getElementById('searchInput')
+    .value.trim().toLowerCase();
+
+  const status = document.getElementById('statusFilter').value;
+
+  const filtered = applications.filter(item => {
+    const matchesSearch =
+      String(item.display_name || '').toLowerCase().includes(search) ||
+      String(item.contact_email || '').toLowerCase().includes(search);
+
+    const matchesStatus =
+      !status || item.status === status;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  applicationList.innerHTML = '';
+  message.textContent =
+    filtered.length + ' application(s) displayed.';
+
+  if (!filtered.length) {
+    applicationList.innerHTML =
+      '<div class="empty">No applications found.</div>';
+    return;
+  }
+
+  filtered.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'application';
+
+    card.innerHTML = `
+      <div class="top">
+        <div>
+          <h3>${escapeHTML(item.display_name || 'Unnamed Applicant')}</h3>
+          <p class="muted">${escapeHTML(item.contact_email || '')}</p>
+        </div>
+        <span class="tag">${escapeHTML(item.status || 'pending')}</span>
+      </div>
+
+      <p class="muted">
+        Submitted:
+        ${item.created_at
+          ? escapeHTML(new Date(item.created_at).toLocaleString())
+          : 'Unavailable'}
+      </p>
+
+      <button class="openBtn">View Application</button>
+    `;
+
+    card.querySelector('.openBtn').addEventListener(
+      'click',
+      () => openApplication(item.id)
+    );
+
+    applicationList.appendChild(card);
+  });
+}
+
+function openApplication(id) {
+  const item = applications.find(a => a.id === id);
+  if (!item) return;
+
+  selectedApplication = item;
+
+  document.getElementById('detailName').textContent =
+    item.display_name || 'Not provided';
+
+  document.getElementById('detailEmail').textContent =
+    item.contact_email || 'Not provided';
+
+  document.getElementById('detailMotivation').textContent =
+    item.motivation || 'Not provided';
+
+  document.getElementById('detailDate').textContent =
+    item.created_at
+      ? new Date(item.created_at).toLocaleString()
+      : 'Unavailable';
+
+  document.getElementById('newStatus').value =
+    item.status || 'pending';
+
+  document.getElementById('saveMessage').textContent = '';
+
+  document.getElementById('detailPanel')
+    .classList.remove('hidden');
+
+  document.getElementById('detailPanel')
+    .scrollIntoView({ behavior:'smooth' });
+}
+
+async function saveStatus() {
+  if (!selectedApplication) return;
+
+  const saveBtn = document.getElementById('saveBtn');
+  const saveMessage = document.getElementById('saveMessage');
+
+  const newStatus = document.getElementById('newStatus').value;
+
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Saving...';
+
+  const { data, error } = await vertexSupabase
+    .from('membership_applications')
+    .update({ status:newStatus })
+    .eq('id', selectedApplication.id)
+    .select('id');
+
+  if (error) {
+    saveMessage.textContent =
+      'Update failed: ' + error.message;
+  } else if (!data || data.length === 0) {
+    saveMessage.textContent =
+      'No application updated. Check database permissions.';
+  } else {
+    saveMessage.textContent = 'Status updated successfully!';
+
+    await loadApplications();
+
+    const updated = applications.find(
+      a => a.id === selectedApplication.id
+    );
+
+    if (updated) openApplication(updated.id);
+  }
+
+  saveBtn.disabled = false;
+  saveBtn.textContent = 'Save Status';
+}
+
+async function startPanel() {
+  const authorized = await verifyAdmin();
+  if (!authorized) return;
+  await loadApplications();
+}
+
+document.getElementById('searchInput')
+  .addEventListener('input', renderApplications);
+
+document.getElementById('statusFilter')
+  .addEventListener('change', renderApplications);
+
+document.getElementById('refreshBtn')
+  .addEventListener('click', startPanel);
+
+document.getElementById('saveBtn')
+  .addEventListener('click', saveStatus);
+
+document.getElementById('closeBtn')
+  .addEventListener('click', () => {
+    document.getElementById('detailPanel')
+      .classList.add('hidden');
+    selectedApplication = null;
+  });
+
+document.getElementById('logoutBtn')
+  .addEventListener('click', async () => {
+    await vertexSupabase.auth.signOut();
+    location.href = 'admin.html';
+  });
+
+startPanel();
+</script>
+</body>
+</html>
