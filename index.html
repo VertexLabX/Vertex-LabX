@@ -116,20 +116,6 @@ const vertexSupabase = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
-vertexSupabase
-  .from('profiles')
-  .select('id')
-  .limit(1)
-  .then(({ error }) => {
-    const status = document.getElementById('connection-status');
-
-    if (error) {
-      status.textContent = 'Database Connection Failed';
-      console.error(error.message);
-    } else {
-      status.textContent = 'Database Connected';
-    }
-  });
 const menuBtn=document.getElementById('menuBtn'),menu=document.getElementById('menu');
 menuBtn.addEventListener('click',()=>{const open=menu.classList.toggle('open');menuBtn.setAttribute('aria-expanded',open?'true':'false')});
 document.querySelectorAll('.menu a[href^="#"]').forEach(a=>a.addEventListener('click',()=>menu.classList.remove('open')));
