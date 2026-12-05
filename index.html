@@ -113,24 +113,26 @@ const SUPABASE_URL = 'https://xnwnzhhtziejtnxtvfay.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
 
 const vertexSupabase = window.supabase.createClient(
+
+const vertexSupabase = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
-vertexSupabase.auth.getSession().then(({ error }) => {
-  const status = document.getElementById('connection-status');
 
-  if (error) {
-    status.textContent = 'Connection Failed';
-  } else {
-    status.textContent = 'Supabase Connected';
-  }
-});
-  if (error) {
-    console.error('Supabase connection failed:', error.message);
-  } else {
-    console.log('Supabase Auth connected successfully!');
-  }
-});
+vertexSupabase
+  .from('profiles')
+  .select('id')
+  .limit(1)
+  .then(({ error }) => {
+    const status = document.getElementById('connection-status');
+
+    if (error) {
+      status.textContent = 'Database Connection Failed';
+      console.error(error.message);
+    } else {
+      status.textContent = 'Database Connected';
+    }
+  });
 const menuBtn=document.getElementById('menuBtn'),menu=document.getElementById('menu');
 menuBtn.addEventListener('click',()=>{const open=menu.classList.toggle('open');menuBtn.setAttribute('aria-expanded',open?'true':'false')});
 document.querySelectorAll('.menu a[href^="#"]').forEach(a=>a.addEventListener('click',()=>menu.classList.remove('open')));
