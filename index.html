@@ -11,6 +11,7 @@
 </style>
 </head>
 <body>
+<p id="connection-status">Checking connection...</p>
 <header class="topbar">
   <div class="wrap nav">
     <a class="brand" href="#home" aria-label="Vertex LabX home"><div class="mark"><span>V</span></div><div>VERTEX<small>LAB X</small></div></a>
@@ -115,7 +116,15 @@ const vertexSupabase = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
-vertexSupabase.auth.getSession().then(({ data, error }) => {
+vertexSupabase.auth.getSession().then(({ error }) => {
+  const status = document.getElementById('connection-status');
+
+  if (error) {
+    status.textContent = 'Connection Failed';
+  } else {
+    status.textContent = 'Supabase Connected';
+  }
+});
   if (error) {
     console.error('Supabase connection failed:', error.message);
   } else {
