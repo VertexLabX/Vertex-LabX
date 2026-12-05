@@ -101,7 +101,37 @@
 
 <div class="modal" id="caseModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Submit a Case</h2><p>Share a case for review. This preview does not send or store submissions.</p><form data-demo-form><div class="field"><label>Case title</label><input required placeholder="Give your case a clear title"></div><div class="field"><label>Category</label><select><option>General Investigation</option><option>Research Question</option><option>Logic / Problem</option><option>Other</option></select></div><div class="field"><label>Description</label><textarea required placeholder="Explain the question or issue..."></textarea></div><div class="field"><label>Reference link (optional)</label><input type="url" placeholder="https://"></div><div class="field"><label>Attachment (optional)</label><input type="file" accept="image/*,video/*,.pdf"></div><div class="field"><label>Contact email (optional)</label><input type="email" placeholder="you@example.com"></div><button class="btn primary" type="submit">Submit Preview</button><div class="toast">Demo only: submission is not stored or sent. Backend setup is required.</div></form></div></div>
 
-<div class="modal" id="joinModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Membership Application</h2><p>Preview application. Final assessment and admin approval will be connected later.</p><form data-demo-form><div class="field"><label>Preferred given name</label><input required placeholder="A public display name"></div><div class="field"><label>Why do you want to join Vertex LabX?</label><textarea required></textarea></div><div class="field"><label>Which division interests you?</label><select><option>Investigation</option><option>Psychological Research</option><option>Vertex Game Zone</option><option>Vertex Method</option></select></div><button class="btn primary" type="submit">Submit Preview</button><div class="toast">Demo only: application is not stored or sent.</div></form></div></div>
+
+<div class="modal" id="joinModal">
+  <div class="modal-box">
+    <button class="close" data-close>×</button>
+    <h2>Membership Application</h2>
+    <p>Complete the application below for review.</p>
+
+    <form id="membershipForm">
+      <div class="field">
+        <label>Preferred display name</label>
+        <input name="display_name" required minlength="2" maxlength="60">
+      </div>
+
+      <div class="field">
+        <label>Contact email</label>
+        <input name="contact_email" type="email" required>
+      </div>
+
+      <div class="field">
+        <label>Why do you want to join Vertex LabX?</label>
+        <textarea name="motivation" required minlength="20" maxlength="2000"></textarea>
+      </div>
+
+      <button class="btn primary" type="submit" id="membershipSubmit">
+        Submit Application
+      </button>
+
+      <div class="toast" id="membershipToast"></div>
+    </form>
+  </div>
+</div>
 
 <div class="modal" id="loginModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Member Login</h2><p>Member authentication is not connected in this prototype.</p><form data-demo-form><div class="field"><label>Username or member ID</label><input required></div><div class="field"><label>Password</label><input type="password" required></div><button class="btn primary" type="submit">Sign In Preview</button><div class="toast">Demo only: no login takes place. Secure authentication must be configured before launch.</div></form></div></div>
 
@@ -123,7 +153,53 @@ function openModal(id){document.getElementById(id)?.classList.add('show')}
 document.querySelectorAll('[data-modal]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openModal(el.dataset.modal);menu.classList.remove('open')}));
 document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',()=>el.closest('.modal').classList.remove('show')));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
-document.querySelectorAll('[data-demo-form]').forEach(form=>form.addEventListener('submit',e=>{e.preventDefault();form.querySelector('.toast').classList.add('show')}));
+
+document.querySelectorAll('[data-demo-form]').forEach(form =>
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    form.querySelector('.toast').classList.add('show');
+  })
+);
+
+document.getElementById('membershipForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const form = e.target;
+  const btn = document.getElementById('membershipSubmit');
+  const toast = document.getElementById('membershipToast');
+
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+  toast.classList.add('show');
+  toast.textContent = 'Submitting application...';
+
+  const formData = new FormData(form);
+
+  try {
+    const { data, error } = await vertexSupabase.functions.invoke(
+      'submit-membership',
+      {
+        body: {
+          display_name: formData.get('display_name'),
+          contact_email: formData.get('contact_email'),
+          motivation: formData.get('motivation')
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || 'Submission failed');
+
+    toast.textContent = 'Application submitted successfully!';
+    form.reset();
+
+  } catch (error) {
+    toast.textContent = 'Submission failed: ' + error.message;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Submit Application';
+});
 </script>
 </body>
 </html>
