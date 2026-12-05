@@ -363,31 +363,50 @@ function openApplication(id) {
     .scrollIntoView({ behavior:'smooth' });
 }
 
+
 async function saveStatus() {
   if (!selectedApplication) return;
 
   const saveBtn = document.getElementById('saveBtn');
   const saveMessage = document.getElementById('saveMessage');
-
   const newStatus = document.getElementById('newStatus').value;
 
   saveBtn.disabled = true;
-  saveBtn.textContent = 'Saving...';
+  saveBtn.textContent = 'Processing...';
 
-  const { data, error } = await vertexSupabase
-    .from('membership_applications')
-    .update({ status:newStatus })
-    .eq('id', selectedApplication.id)
-    .select('id');
+  try {
+    if (newStatus === 'approved') {
+      const { data, error } = await vertexSupabase.functions.invoke(
+        'approve-membership',
+        {
+          body: {
+            application_id: selectedApplication.id
+          }
+        }
+      );
 
-  if (error) {
-    saveMessage.textContent =
-      'Update failed: ' + error.message;
-  } else if (!data || data.length === 0) {
-    saveMessage.textContent =
-      'No application updated. Check database permissions.';
-  } else {
-    saveMessage.textContent = 'Status updated successfully!';
+      if (error) throw error;
+      if (!data?.success) {
+        throw new Error(data?.error || 'Approval failed');
+      }
+
+      saveMessage.textContent =
+        'Approved! Invitation sent to applicant email.';
+    } else {
+      const { data, error } = await vertexSupabase
+        .from('membership_applications')
+        .update({ status: newStatus })
+        .eq('id', selectedApplication.id)
+        .eq('status', 'pending')
+        .select('id');
+
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error('No pending application updated.');
+      }
+
+      saveMessage.textContent = 'Status updated successfully!';
+    }
 
     await loadApplications();
 
@@ -396,7 +415,14 @@ async function saveStatus() {
     );
 
     if (updated) openApplication(updated.id);
+
+  } catch (error) {
+    saveMessage.textContent = 'Error: ' + error.message;
   }
+
+  saveBtn.disabled = false;
+  saveBtn.textContent = 'Save Status';
+}
 
   saveBtn.disabled = false;
   saveBtn.textContent = 'Save Status';
