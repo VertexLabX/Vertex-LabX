@@ -200,6 +200,46 @@ document.getElementById('membershipForm').addEventListener('submit', async e => 
   btn.disabled = false;
   btn.textContent = 'Submit Application';
 });
+
+document.getElementById('membershipForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const form = e.target;
+  const btn = document.getElementById('membershipSubmit');
+  const toast = document.getElementById('membershipToast');
+
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+  toast.classList.add('show');
+  toast.textContent = 'Submitting application...';
+
+  const formData = new FormData(form);
+
+  try {
+    const { data, error } = await vertexSupabase.functions.invoke(
+      'submit-membership',
+      {
+        body: {
+          display_name: formData.get('display_name'),
+          contact_email: formData.get('contact_email'),
+          motivation: formData.get('motivation')
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || 'Submission failed');
+
+    toast.textContent = 'Application submitted successfully!';
+    form.reset();
+
+  } catch (error) {
+    toast.textContent = 'Submission failed: ' + error.message;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Submit Application';
+});
 </script>
 </body>
 </html>
