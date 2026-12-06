@@ -41,7 +41,7 @@ h1 { font-size:24px; }
   padding:18px;
   margin-top:22px;
 }
-input {
+input, select {
   width:100%;
   padding:12px;
   background:#202023;
@@ -58,6 +58,10 @@ button {
   border-radius:7px;
   cursor:pointer;
 }
+button:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
 .member {
   border:1px solid var(--line);
   border-radius:8px;
@@ -73,6 +77,13 @@ button {
   font-size:12px;
   margin-top:8px;
 }
+.role-controls {
+  display:flex;
+  gap:10px;
+  margin-top:14px;
+  flex-wrap:wrap;
+}
+.role-controls select { flex:1; min-width:140px; }
 #message { min-height:20px; }
 @media(max-width:600px) {
   body { padding:12px; }
@@ -124,6 +135,8 @@ const message = document.getElementById('message');
 const memberList = document.getElementById('memberList');
 
 let members = [];
+let currentUserId = null;
+let currentRole = null;
 
 async function verifyAdmin() {
   const { data: { session }, error } =
@@ -134,11 +147,13 @@ async function verifyAdmin() {
     return false;
   }
 
+  currentUserId = session.user.id;
+
   const { data: profile, error: profileError } =
     await vertexSupabase
       .from('profiles')
       .select('role')
-      .eq('id', session.user.id)
+      .eq('id', currentUserId)
       .single();
 
   if (
@@ -151,6 +166,7 @@ async function verifyAdmin() {
     return false;
   }
 
+  currentRole = profile.role;
   return true;
 }
 
@@ -211,6 +227,73 @@ function renderMembers() {
     card.appendChild(name);
     card.appendChild(role);
     card.appendChild(visibility);
+
+    if (
+      currentRole === 'owner' &&
+      member.id !== currentUserId &&
+      ['admin', 'member'].includes(member.role)
+    ) {
+      const controls = document.createElement('div');
+      controls.className = 'role-controls';
+
+      const select = document.createElement('select');
+
+      ['member', 'admin'].forEach(value => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent =
+          value.charAt(0).toUpperCase() + value.slice(1);
+        select.appendChild(option);
+      });
+
+      select.value = member.role;
+
+      const saveBtn = document.createElement('button');
+      saveBtn.textContent = 'Update Role';
+
+      saveBtn.addEventListener('click', async () => {
+        const newRole = select.value;
+
+        if (newRole === member.role) {
+          message.textContent = 'No role change selected.';
+          return;
+        }
+
+        const confirmed = confirm(
+          'Change ' +
+          (member.display_name || 'this member') +
+          ' role to ' + newRole.toUpperCase() + '?'
+        );
+
+        if (!confirmed) return;
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Updating...';
+
+        const { error } = await vertexSupabase.rpc(
+          'set_member_role',
+          {
+            target_user_id: member.id,
+            new_role: newRole
+          }
+        );
+
+        if (error) {
+          message.textContent =
+            'Role update failed: ' + error.message;
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Update Role';
+          return;
+        }
+
+        message.textContent = 'Role updated successfully.';
+        await loadMembers();
+      });
+
+      controls.appendChild(select);
+      controls.appendChild(saveBtn);
+      card.appendChild(controls);
+    }
 
     memberList.appendChild(card);
   });
