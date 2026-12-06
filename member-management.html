@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101010">
+<title>Member Management | Vertex LabX</title>
+
+<style>
+:root {
+  --bg:#0b0b0c;
+  --panel:#151517;
+  --line:#303034;
+  --text:#f5f5f5;
+  --muted:#99999f;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  padding:20px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+.container { max-width:1100px; margin:auto; }
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  border-bottom:1px solid var(--line);
+  padding-bottom:20px;
+}
+h1 { font-size:24px; }
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:18px;
+  margin-top:22px;
+}
+input {
+  width:100%;
+  padding:12px;
+  background:#202023;
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  font:inherit;
+}
+button {
+  padding:10px 14px;
+  background:#202023;
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  cursor:pointer;
+}
+.member {
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:15px;
+  margin-top:12px;
+}
+.muted { color:var(--muted); font-size:13px; }
+.tag {
+  display:inline-block;
+  border:1px solid #555;
+  border-radius:20px;
+  padding:4px 10px;
+  font-size:12px;
+  margin-top:8px;
+}
+#message { min-height:20px; }
+@media(max-width:600px) {
+  body { padding:12px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Member Management</p>
+  </div>
+  <div>
+    <button id="refreshBtn">Refresh</button>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Members</h2>
+  <p id="message" class="muted">Checking authorization...</p>
+
+  <input id="searchInput"
+    placeholder="Search by display name or role...">
+
+  <div id="memberList"></div>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL =
+'https://xnwnzhhtziejtnxtvfay.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY =
+'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+
+const vertexSupabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const message = document.getElementById('message');
+const memberList = document.getElementById('memberList');
+
+let members = [];
+
+async function verifyAdmin() {
+  const { data: { session }, error } =
+    await vertexSupabase.auth.getSession();
+
+  if (error || !session) {
+    location.href = 'admin.html';
+    return false;
+  }
+
+  const { data: profile, error: profileError } =
+    await vertexSupabase
+      .from('profiles')
+      .select('role')
+      .eq('id', session.user.id)
+      .single();
+
+  if (
+    profileError ||
+    !profile ||
+    !['owner', 'admin'].includes(profile.role)
+  ) {
+    await vertexSupabase.auth.signOut();
+    message.textContent = 'Access denied.';
+    return false;
+  }
+
+  return true;
+}
+
+async function loadMembers() {
+  message.textContent = 'Loading members...';
+  memberList.innerHTML = '';
+
+  const { data, error } = await vertexSupabase
+    .from('profiles')
+    .select('id, display_name, role, is_public')
+    .order('display_name', { ascending:true });
+
+  if (error) {
+    message.textContent = 'Loading failed: ' + error.message;
+    return;
+  }
+
+  members = data || [];
+  renderMembers();
+}
+
+function renderMembers() {
+  const search = document.getElementById('searchInput')
+    .value.trim().toLowerCase();
+
+  const filtered = members.filter(member =>
+    String(member.display_name || '').toLowerCase().includes(search) ||
+    String(member.role || '').toLowerCase().includes(search)
+  );
+
+  memberList.innerHTML = '';
+  message.textContent =
+    filtered.length + ' member(s) displayed.';
+
+  if (!filtered.length) {
+    memberList.innerHTML =
+      '<p class="muted">No members found.</p>';
+    return;
+  }
+
+  filtered.forEach(member => {
+    const card = document.createElement('div');
+    card.className = 'member';
+
+    const name = document.createElement('h3');
+    name.textContent = member.display_name || 'Unnamed Member';
+
+    const role = document.createElement('span');
+    role.className = 'tag';
+    role.textContent = String(member.role || 'member').toUpperCase();
+
+    const visibility = document.createElement('p');
+    visibility.className = 'muted';
+    visibility.textContent = member.is_public
+      ? 'Public Profile'
+      : 'Private Profile';
+
+    card.appendChild(name);
+    card.appendChild(role);
+    card.appendChild(visibility);
+
+    memberList.appendChild(card);
+  });
+}
+
+async function startPanel() {
+  const authorized = await verifyAdmin();
+  if (!authorized) return;
+  await loadMembers();
+}
+
+document.getElementById('searchInput')
+  .addEventListener('input', renderMembers);
+
+document.getElementById('refreshBtn')
+  .addEventListener('click', startPanel);
+
+document.getElementById('logoutBtn')
+  .addEventListener('click', async () => {
+    await vertexSupabase.auth.signOut();
+    location.href = 'admin.html';
+  });
+
+startPanel();
+</script>
+</body>
+</html>
