@@ -16,9 +16,16 @@
     <a class="brand" href="#home" aria-label="Vertex LabX home"><div class="mark"><span>V</span></div><div>VERTEX<small>LAB X</small></div></a>
     <div class="menu-wrap">
       <button class="menu-btn" id="menuBtn" aria-expanded="false">MENU&nbsp; ☰</button>
-      <nav class="menu" id="menu">
-        <a href="#investigation">Investigation</a><a href="#game-zone">Vertex Game Zone</a><a href="#method">Vertex Method</a><a href="#membership">Membership</a><a href="#achievements">Achievements</a><a href="#members">Member Profiles</a><a href="#" data-modal="loginModal">Member Login</a>
-      </nav>
+    <nav class="menu" id="menu">
+  <a href="#investigation">Investigation</a>
+  <a href="#game-zone">Vertex Game Zone</a>
+  <a href="#method">Vertex Method</a>
+  <a href="#membership">Membership</a>
+  <a href="#achievements">Achievements</a>
+  <a href="#members">Member Profiles</a>
+  <a href="admin.html">Admin Login</a>
+  <a href="#" data-modal="loginModal">Member Login</a>
+</nav>
     </div>
   </div>
 </header>
@@ -133,7 +140,31 @@
   </div>
 </div>
 
-<div class="modal" id="loginModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Member Login</h2><p>Member authentication is not connected in this prototype.</p><form data-demo-form><div class="field"><label>Username or member ID</label><input required></div><div class="field"><label>Password</label><input type="password" required></div><button class="btn primary" type="submit">Sign In Preview</button><div class="toast">Demo only: no login takes place. Secure authentication must be configured before launch.</div></form></div></div>
+<div class="modal" id="loginModal">
+  <div class="modal-box">
+    <button class="close" data-close>×</button>
+    <h2>Member Login</h2>
+    <p>Sign in using your registered email and password.</p>
+
+    <form id="memberLoginForm">
+      <div class="field">
+        <label>Email Address</label>
+        <input name="email" type="email" required>
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <input name="password" type="password" required>
+      </div>
+
+      <button class="btn primary" type="submit" id="memberLoginBtn">
+        Sign In
+      </button>
+
+      <div class="toast" id="memberLoginToast"></div>
+    </form>
+  </div>
+</div>
 
 <div class="modal" id="articleModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Vertex Method</h2><p>This is a sample article preview. Full articles, research summaries, and stories will be added after editorial review.</p><div class="notice">Content will distinguish evidence, interpretation, and opinion. Psychological topics will be presented for education, not diagnosis.</div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -201,44 +232,52 @@ document.getElementById('membershipForm').addEventListener('submit', async e => 
   btn.textContent = 'Submit Application';
 });
 
-document.getElementById('membershipForm').addEventListener('submit', async e => {
+// MEMBER LOGIN
+document.getElementById('memberLoginForm')
+.addEventListener('submit', async e => {
   e.preventDefault();
 
   const form = e.target;
-  const btn = document.getElementById('membershipSubmit');
-  const toast = document.getElementById('membershipToast');
+  const btn = document.getElementById('memberLoginBtn');
+  const toast = document.getElementById('memberLoginToast');
 
   btn.disabled = true;
-  btn.textContent = 'Submitting...';
-  toast.classList.add('show');
-  toast.textContent = 'Submitting application...';
+  btn.textContent = 'Signing in...';
 
   const formData = new FormData(form);
 
   try {
-    const { data, error } = await vertexSupabase.functions.invoke(
-      'submit-membership',
-      {
-        body: {
-          display_name: formData.get('display_name'),
-          contact_email: formData.get('contact_email'),
-          motivation: formData.get('motivation')
-        }
-      }
-    );
+    const { data, error } = await vertexSupabase.auth.signInWithPassword({
+      email: formData.get('email'),
+      password: formData.get('password')
+    });
 
     if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || 'Submission failed');
 
-    toast.textContent = 'Application submitted successfully!';
-    form.reset();
+    const { data: profile, error: profileError } =
+      await vertexSupabase
+        .from('profiles')
+        .select('role, display_name')
+        .eq('id', data.user.id)
+        .single();
+
+    if (profileError) throw profileError;
+
+    if (profile.role !== 'member') {
+      await vertexSupabase.auth.signOut();
+      throw new Error('This account is not a member account.');
+    }
+
+    toast.textContent = 'Login successful! Welcome, ' +
+      profile.display_name;
 
   } catch (error) {
-    toast.textContent = 'Submission failed: ' + error.message;
+    toast.textContent = 'Login failed: ' + error.message;
   }
 
+  toast.classList.add('show');
   btn.disabled = false;
-  btn.textContent = 'Submit Application';
+  btn.textContent = 'Sign In';
 });
 </script>
 </body>
