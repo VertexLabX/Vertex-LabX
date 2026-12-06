@@ -424,10 +424,6 @@ async function saveStatus() {
   saveBtn.textContent = 'Save Status';
 }
 
-  saveBtn.disabled = false;
-  saveBtn.textContent = 'Save Status';
-}
-
 async function startPanel() {
   const authorized = await verifyAdmin();
   if (!authorized) return;
