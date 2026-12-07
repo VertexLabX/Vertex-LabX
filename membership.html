@@ -377,7 +377,7 @@ async function saveStatus() {
   try {
     if (newStatus === 'approved') {
       const { data, error } = await vertexSupabase.functions.invoke(
-        'smart-handler',
+        'approve-membership',
         {
           body: {
             application_id: selectedApplication.id
