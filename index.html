@@ -224,8 +224,21 @@ document.getElementById('membershipForm').addEventListener('submit', async e => 
     toast.textContent = 'Application submitted successfully!';
     form.reset();
 
-  } catch (error) {
-    toast.textContent = 'Submission failed: ' + error.message;
+    } catch (error) {
+    let message = error.message;
+
+    try {
+      const response = error.context;
+
+      if (response && typeof response.clone === 'function') {
+        const result = await response.clone().json();
+        message = result.error || result.details || message;
+      }
+    } catch (readError) {
+      // Keep the original error message
+    }
+
+    toast.textContent = 'Submission failed: ' + message;
   }
 
   btn.disabled = false;
