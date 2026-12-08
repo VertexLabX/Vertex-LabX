@@ -381,7 +381,7 @@ const { data: sessionData } =
 
 console.log("SESSION:", !!sessionData.session);
       const { data, error } = await vertexSupabase.functions.invoke(
-        'approve-membership',
+        'smart-handler',
         {
           body: {
             application_id: selectedApplication.id
