@@ -376,6 +376,10 @@ async function saveStatus() {
 
   try {
     if (newStatus === 'approved') {
+const { data: sessionData } =
+  await vertexSupabase.auth.getSession();
+
+console.log("SESSION:", !!sessionData.session);
       const { data, error } = await vertexSupabase.functions.invoke(
         'approve-membership',
         {
