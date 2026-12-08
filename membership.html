@@ -385,7 +385,16 @@ async function saveStatus() {
         }
       );
 
-      if (error) throw error;
+      if (error) {
+  let message = error.message;
+
+  try {
+    const result = await error.context.clone().json();
+    message = result.error || message;
+  } catch {}
+
+  throw new Error(message);
+}
       if (!data?.success) {
         throw new Error(data?.error || 'Approval failed');
       }
