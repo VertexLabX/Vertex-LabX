@@ -139,11 +139,11 @@ button:disabled { opacity:.5; cursor:not-allowed; }
       placeholder="Search name or email...">
 
     <select id="statusFilter">
-      <option value="">All Statuses</option>
-      <option value="pending">Pending</option>
-      <option value="approved">Approved</option>
-      <option value="rejected">Rejected</option>
-    </select>
+  <option value="pending" selected>Pending Applications</option>
+  <option value="">All Statuses</option>
+  <option value="approved">Approved</option>
+  <option value="rejected">Rejected</option>
+</select>
   </div>
 
   <div id="applicationList"></div>
@@ -404,7 +404,7 @@ console.log("SESSION:", !!sessionData.session);
       }
 
       saveMessage.textContent =
-        'Approved! Invitation sent to applicant email.';
+       'Application approved successfully!';
     } else {
       const { data, error } = await vertexSupabase
         .from('membership_applications')
@@ -421,13 +421,12 @@ console.log("SESSION:", !!sessionData.session);
       saveMessage.textContent = 'Status updated successfully!';
     }
 
-    await loadApplications();
+   await loadApplications();
 
-    const updated = applications.find(
-      a => a.id === selectedApplication.id
-    );
+document.getElementById('detailPanel')
+  .classList.add('hidden');
 
-    if (updated) openApplication(updated.id);
+selectedApplication = null;
 
   } catch (error) {
     saveMessage.textContent = 'Error: ' + error.message;
