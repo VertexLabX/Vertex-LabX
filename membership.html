@@ -145,6 +145,11 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   <option value="rejected">Rejected</option>
 </select>
   </div>
+  <div class="filters" id="applicationStats">
+  <div class="detail">Pending: <strong id="pendingCount">0</strong></div>
+  <div class="detail">Approved: <strong id="approvedCount">0</strong></div>
+  <div class="detail">Rejected: <strong id="rejectedCount">0</strong></div>
+</div>
 
   <div id="applicationList"></div>
 </section>
@@ -273,6 +278,14 @@ async function loadApplications() {
 }
 
 function renderApplications() {
+  document.getElementById('pendingCount').textContent =
+  applications.filter(a => a.status === 'pending').length;
+
+document.getElementById('approvedCount').textContent =
+  applications.filter(a => a.status === 'approved').length;
+
+document.getElementById('rejectedCount').textContent =
+  applications.filter(a => a.status === 'rejected').length;
   const search = document.getElementById('searchInput')
     .value.trim().toLowerCase();
 
