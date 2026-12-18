@@ -290,6 +290,16 @@ document.getElementById('rejectedCount').textContent =
     .value.trim().toLowerCase();
 
   const status = document.getElementById('statusFilter').value;
+const isPending = item.status === 'pending';
+
+document.getElementById('newStatus').disabled =
+  !isPending;
+
+document.getElementById('saveBtn').disabled =
+  !isPending;
+
+document.getElementById('saveBtn').textContent =
+  isPending ? 'Save Status' : 'Already Processed';
 
   const filtered = applications.filter(item => {
     const matchesSearch =
