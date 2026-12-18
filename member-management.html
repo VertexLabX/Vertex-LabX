@@ -170,23 +170,49 @@ async function verifyAdmin() {
   return true;
 }
 
+
 async function loadMembers() {
   message.textContent = 'Loading members...';
   memberList.innerHTML = '';
 
   const { data, error } = await vertexSupabase
-    .from('profiles')
-    .select('id, display_name, role, is_public')
-    .order('display_name', { ascending:true });
+    .from('member_profiles')
+    .select('id, auth_user_id, member_code, display_name, is_active, created_at')
+    .order('created_at', { ascending: false });
 
   if (error) {
     message.textContent = 'Loading failed: ' + error.message;
     return;
   }
 
+  const { data: accounts, error: accountError } =
+    await vertexSupabase
+      .from('profiles')
+      .select('id, role, is_public');
+
+  if (accountError) {
+    message.textContent = 'Account loading failed: ' + accountError.message;
+    return;
+  }
+
+  const accountMap = new Map(
+    (accounts || []).map(account => [account.id, account])
+  );
+
+  members = (data || []).map(member => ({
+    ...member,
+    account_role: accountMap.get(member.auth_user_id)?.role || 'member',
+    is_public: accountMap.get(member.auth_user_id)?.is_public || false
+  }));
+
+  renderMembers();
+}
+
+
   members = data || [];
   renderMembers();
 }
+
 
 function renderMembers() {
   const search = document.getElementById('searchInput')
@@ -194,18 +220,114 @@ function renderMembers() {
 
   const filtered = members.filter(member =>
     String(member.display_name || '').toLowerCase().includes(search) ||
-    String(member.role || '').toLowerCase().includes(search)
+    String(member.member_code || '').toLowerCase().includes(search) ||
+    String(member.account_role || '').toLowerCase().includes(search)
   );
 
   memberList.innerHTML = '';
-  message.textContent =
-    filtered.length + ' member(s) displayed.';
+  message.textContent = filtered.length + ' member profile(s) displayed.';
 
   if (!filtered.length) {
     memberList.innerHTML =
       '<p class="muted">No members found.</p>';
     return;
   }
+
+  filtered.forEach(member => {
+    const card = document.createElement('div');
+    card.className = 'member';
+
+    const name = document.createElement('h3');
+    name.textContent = member.display_name || 'Unnamed Member';
+
+    const code = document.createElement('p');
+    code.className = 'muted';
+    code.textContent = 'Member Code: ' + member.member_code;
+
+    const role = document.createElement('span');
+    role.className = 'tag';
+    role.textContent = member.account_role.toUpperCase();
+
+    const status = document.createElement('p');
+    status.className = 'muted';
+    status.textContent = member.is_active
+      ? 'Active Member'
+      : 'Inactive Member';
+
+    const visibility = document.createElement('p');
+    visibility.className = 'muted';
+    visibility.textContent = member.is_public
+      ? 'Public Account'
+      : 'Private Account';
+
+    card.append(name, code, role, status, visibility);
+
+    if (
+      currentRole === 'owner' &&
+      member.auth_user_id !== currentUserId &&
+      ['admin', 'member'].includes(member.account_role)
+    ) {
+      const controls = document.createElement('div');
+      controls.className = 'role-controls';
+
+      const select = document.createElement('select');
+
+      ['member', 'admin'].forEach(value => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent =
+          value.charAt(0).toUpperCase() + value.slice(1);
+        select.appendChild(option);
+      });
+
+      select.value = member.account_role;
+
+      const saveBtn = document.createElement('button');
+      saveBtn.textContent = 'Update Account Role';
+
+      saveBtn.addEventListener('click', async () => {
+        const newRole = select.value;
+
+        if (newRole === member.account_role) {
+          message.textContent = 'No role change selected.';
+          return;
+        }
+
+        if (!confirm(
+          'Change this account role to ' +
+          newRole.toUpperCase() + '?'
+        )) return;
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Updating...';
+
+        const { error } = await vertexSupabase.rpc(
+          'set_member_role',
+          {
+            target_user_id: member.auth_user_id,
+            new_role: newRole
+          }
+        );
+
+        if (error) {
+          message.textContent = 'Role update failed: ' + error.message;
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Update Account Role';
+          return;
+        }
+
+        message.textContent = 'Account role updated successfully.';
+        await loadMembers();
+      });
+
+      controls.append(select, saveBtn);
+      card.appendChild(controls);
+    }
+
+    memberList.appendChild(card);
+  });
+}
+
 
   filtered.forEach(member => {
     const card = document.createElement('div');
