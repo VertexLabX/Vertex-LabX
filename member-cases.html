@@ -1,0 +1,491 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0b0c">
+<title>My Investigations | Vertex LabX</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+  --bg:#0b0b0c;
+  --panel:#151517;
+  --panel2:#202023;
+  --line:#303034;
+  --text:#f5f5f5;
+  --muted:#99999f;
+  --green:#55d69e;
+  --red:#ff8585;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:20px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+.container{max-width:1000px;margin:auto}
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  padding-bottom:20px;
+  border-bottom:1px solid var(--line);
+}
+h1{font-size:24px;margin:0}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:17px;margin:10px 0}
+p{line-height:1.6}
+.muted{color:var(--muted);font-size:13px}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:20px;
+  margin-top:22px;
+}
+button,a{
+  display:inline-block;
+  background:var(--panel2);
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  padding:10px 14px;
+  cursor:pointer;
+  text-decoration:none;
+  font:inherit;
+}
+button:hover,a:hover{background:#343438}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select{
+  width:100%;
+  background:var(--panel2);
+  color:white;
+  border:1px solid #45454b;
+  border-radius:7px;
+  padding:12px;
+  font:inherit;
+}
+.filters{
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:12px;
+  margin-top:18px;
+}
+.case{
+  background:#19191c;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:18px;
+  margin-top:14px;
+}
+.case-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.case-code{font-weight:bold;font-size:16px}
+.tag{
+  display:inline-block;
+  padding:5px 10px;
+  border:1px solid #555;
+  border-radius:20px;
+  font-size:11px;
+  color:#ddd;
+}
+.detail{
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:13px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.6;
+  margin-top:8px;
+}
+.field{margin-top:15px}
+.field label{
+  color:var(--muted);
+  font-size:12px;
+}
+.hidden{display:none!important}
+.empty{
+  padding:30px 10px;
+  text-align:center;
+  color:var(--muted);
+}
+#message{overflow-wrap:anywhere}
+footer{
+  text-align:center;
+  color:#666;
+  font-size:12px;
+  padding:28px;
+}
+@media(max-width:600px){
+  body{padding:12px}
+  .panel{padding:14px}
+  .filters{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Member Investigation Portal</p>
+  </div>
+  <div>
+    <a href="member.html">Dashboard</a>
+    <button id="refreshBtn">Refresh</button>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>My Assigned Cases</h2>
+  <p class="muted" id="profileInfo">Checking member access...</p>
+  <p class="muted" id="message">Loading...</p>
+
+  <div class="filters">
+    <input id="searchInput"
+      placeholder="Search by case code or title...">
+
+    <select id="statusFilter">
+      <option value="">All Statuses</option>
+      <option value="pending">Pending</option>
+      <option value="under_review">Under Review</option>
+      <option value="accepted">Accepted</option>
+      <option value="rejected">Rejected</option>
+      <option value="solved">Solved</option>
+    </select>
+  </div>
+
+  <div id="caseList"></div>
+</section>
+
+<section id="detailPanel" class="panel hidden">
+  <div class="case-top">
+    <h2>Case Details</h2>
+    <button id="closeBtn">Close</button>
+  </div>
+
+  <div class="field">
+    <label>Case Code</label>
+    <div class="detail" id="detailCode"></div>
+  </div>
+
+  <div class="field">
+    <label>Title</label>
+    <div class="detail" id="detailTitle"></div>
+  </div>
+
+  <div class="field">
+    <label>Category</label>
+    <div class="detail" id="detailCategory"></div>
+  </div>
+
+  <div class="field">
+    <label>Status</label>
+    <div class="detail" id="detailStatus"></div>
+  </div>
+
+  <div class="field">
+    <label>Description</label>
+    <div class="detail" id="detailDescription"></div>
+  </div>
+
+  <div class="field">
+    <label>Public Summary</label>
+    <div class="detail" id="detailSummary"></div>
+  </div>
+
+  <div class="field">
+    <label>Submitted At</label>
+    <div class="detail" id="detailDate"></div>
+  </div>
+
+  <p class="muted">
+    This is a read-only case view. Members cannot change
+    case status or investigation assignments here.
+  </p>
+</section>
+
+</div>
+
+<footer>VERTEX LABX · VERITAS IN VERTEX</footer>
+
+<script>
+const SUPABASE_URL =
+  'https://xnwnzhhtziejtnxtvfay.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let activeProfile = null;
+let allCases = [];
+let selectedCase = null;
+
+function setMessage(text){
+  $('message').textContent = text;
+}
+
+function showValue(value){
+  return value == null || value === ''
+    ? 'Not provided'
+    : String(value);
+}
+
+function setDetail(id,value){
+  $(id).textContent = showValue(value);
+}
+
+function formatDate(value){
+  if(!value) return 'Not available';
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? 'Not available'
+    : date.toLocaleString();
+}
+
+async function initialize(){
+
+  setMessage('Checking login...');
+
+  const {data,error} = await db.auth.getSession();
+
+  if(error || !data.session){
+    location.replace('member.html');
+    return;
+  }
+
+  currentUser = data.session.user;
+
+  let selectedId = null;
+
+  try{
+    selectedId = localStorage.getItem(
+      'vertex_selected_profile_' + currentUser.id
+    );
+  }catch(error){
+    selectedId = null;
+  }
+
+  if(!selectedId){
+    setMessage('Please select a member profile first.');
+    $('profileInfo').textContent =
+      'No selected profile was found.';
+    return;
+  }
+
+  const {data:profile,error:profileError} = await db
+    .from('member_profiles')
+    .select('id,display_name,member_code,is_active,auth_user_id')
+    .eq('id',selectedId)
+    .eq('auth_user_id',currentUser.id)
+    .eq('is_active',true)
+    .maybeSingle();
+
+  if(profileError){
+    setMessage('Profile verification failed: ' + profileError.message);
+    return;
+  }
+
+  if(!profile){
+    setMessage('This profile is unavailable or inactive.');
+    $('profileInfo').textContent =
+      'Return to your dashboard and select an active profile.';
+    return;
+  }
+
+  activeProfile = profile;
+
+  $('profileInfo').textContent =
+    'Profile: ' + profile.display_name +
+    ' | Member Code: ' + profile.member_code;
+
+  await loadCases();
+}
+
+async function loadCases(){
+
+  setMessage('Loading your assigned cases...');
+
+  $('caseList').replaceChildren();
+  $('detailPanel').classList.add('hidden');
+
+  const {data,error} = await db
+    .from('cases')
+    .select(`
+      id,
+      case_code,
+      title,
+      description,
+      category,
+      status,
+      public_summary,
+      assigned_member,
+      created_at
+    `)
+    .eq('assigned_member',currentUser.id)
+    .order('created_at',{ascending:false});
+
+  if(error){
+    setMessage('Could not load cases: ' + error.message);
+    return;
+  }
+
+  allCases = data || [];
+  renderCases();
+}
+
+function renderCases(){
+
+  const search = $('searchInput')
+    .value.trim().toLowerCase();
+
+  const status = $('statusFilter').value;
+
+  const filtered = allCases.filter(item => {
+
+    const matchesSearch =
+      String(item.case_code || '').toLowerCase().includes(search) ||
+      String(item.title || '').toLowerCase().includes(search);
+
+    const matchesStatus =
+      !status || item.status === status;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  const list = $('caseList');
+  list.replaceChildren();
+
+  setMessage(filtered.length + ' assigned case(s) found.');
+
+  if(filtered.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent =
+      'No cases have been assigned to your account yet.';
+    list.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(item => {
+
+    const card = document.createElement('article');
+    card.className = 'case';
+
+    const top = document.createElement('div');
+    top.className = 'case-top';
+
+    const left = document.createElement('div');
+
+    const code = document.createElement('div');
+    code.className = 'case-code';
+    code.textContent = showValue(item.case_code);
+
+    const title = document.createElement('h3');
+    title.textContent = showValue(item.title);
+
+    const category = document.createElement('p');
+    category.className = 'muted';
+    category.textContent = showValue(item.category);
+
+    left.append(code,title,category);
+
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = showValue(item.status);
+
+    top.append(left,tag);
+
+    const date = document.createElement('p');
+    date.className = 'muted';
+    date.textContent = 'Submitted: ' + formatDate(item.created_at);
+
+    const button = document.createElement('button');
+    button.textContent = 'View Case';
+    button.addEventListener('click',() => openCase(item.id));
+
+    card.append(top,date,button);
+    list.appendChild(card);
+  });
+}
+
+function openCase(id){
+
+  const item = allCases.find(c => c.id === id);
+
+  if(!item || item.assigned_member !== currentUser.id){
+    return;
+  }
+
+  selectedCase = item;
+
+  setDetail('detailCode',item.case_code);
+  setDetail('detailTitle',item.title);
+  setDetail('detailCategory',item.category);
+  setDetail('detailStatus',item.status);
+  setDetail('detailDescription',item.description);
+  setDetail('detailSummary',item.public_summary);
+  setDetail('detailDate',formatDate(item.created_at));
+
+  $('detailPanel').classList.remove('hidden');
+
+  $('detailPanel').scrollIntoView({
+    behavior:'smooth',
+    block:'start'
+  });
+}
+
+$('searchInput').addEventListener('input',renderCases);
+$('statusFilter').addEventListener('change',renderCases);
+
+$('refreshBtn').addEventListener('click',async () => {
+  $('refreshBtn').disabled = true;
+  await loadCases();
+  $('refreshBtn').disabled = false;
+});
+
+$('closeBtn').addEventListener('click',() => {
+  selectedCase = null;
+  $('detailPanel').classList.add('hidden');
+});
+
+$('logoutBtn').addEventListener('click',async () => {
+  await db.auth.signOut();
+  location.replace('member.html');
+});
+
+db.auth.onAuthStateChange((event,session) => {
+  if(event === 'SIGNED_OUT'){
+    location.replace('member.html');
+  }
+});
+
+initialize();
+</script>
+</body>
+</html>
