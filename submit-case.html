@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0b0c">
+<title>Submit a Case | Vertex LabX</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --bg:#0b0b0c;
+  --panel:#151517;
+  --panel2:#1c1c1f;
+  --line:#303034;
+  --text:#f4f4f5;
+  --muted:#a1a1aa;
+  --accent:#e5e5e5;
+  --danger:#ff6b6b;
+  --success:#86efac;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+header {
+  border-bottom:1px solid var(--line);
+  padding:20px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+}
+.logo {
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:1px;
+}
+.logo span { color:var(--muted); }
+nav a {
+  color:var(--muted);
+  text-decoration:none;
+  margin-left:18px;
+  font-size:13px;
+}
+nav a:hover { color:white; }
+main {
+  width:min(760px,92%);
+  margin:55px auto;
+}
+.eyebrow {
+  color:var(--muted);
+  font-size:12px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+h1 {
+  font-size:34px;
+  margin:12px 0;
+}
+.intro {
+  color:var(--muted);
+  line-height:1.7;
+  font-size:14px;
+  margin-bottom:30px;
+}
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:28px;
+}
+.field { margin-bottom:22px; }
+label {
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:9px;
+}
+input, select, textarea {
+  width:100%;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  color:var(--text);
+  padding:14px;
+  border-radius:7px;
+  font:inherit;
+  font-size:14px;
+  outline:none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color:#888;
+}
+textarea {
+  min-height:170px;
+  resize:vertical;
+  line-height:1.6;
+}
+small, .hint {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+}
+input[type=file] {
+  padding:12px;
+}
+.file-list {
+  margin-top:10px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.8;
+  overflow-wrap:anywhere;
+}
+button {
+  width:100%;
+  border:0;
+  border-radius:7px;
+  padding:15px;
+  background:var(--accent);
+  color:#111;
+  font-weight:800;
+  font-size:14px;
+  cursor:pointer;
+}
+button:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+#message {
+  display:none;
+  margin-top:20px;
+  padding:16px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  font-size:13px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+#message.success { display:block; color:var(--success); }
+#message.error { display:block; color:var(--danger); }
+.tracking {
+  font-size:19px;
+  font-weight:800;
+  color:white;
+  letter-spacing:1px;
+  margin-top:8px;
+}
+.notice {
+  margin-top:22px;
+  padding:15px;
+  background:var(--panel2);
+  border-radius:7px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+}
+footer {
+  text-align:center;
+  color:var(--muted);
+  padding:30px 15px;
+  font-size:12px;
+}
+@media(max-width:600px) {
+  header { padding:17px 5%; }
+  nav a { margin-left:9px; font-size:11px; }
+  main { margin:35px auto; }
+  .panel { padding:20px; }
+  h1 { font-size:28px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">VERTEX <span>LABX</span></div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="membership.html">Membership</a>
+  </nav>
+</header>
+
+<main>
+  <div class="eyebrow">Investigation Department</div>
+  <h1>Submit a Case</h1>
+
+  <p class="intro">
+    Submit information about a matter that may require investigation.
+    Every submission is subject to administrative review.
+    Submission does not guarantee acceptance or investigation.
+  </p>
+
+  <div class="panel">
+    <form id="caseForm">
+
+      <div class="field">
+        <label for="email">Contact Email *</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="your@email.com"
+          maxlength="254"
+          required
+        >
+        <small>Used for submission records and rate limiting.</small>
+      </div>
+
+      <div class="field">
+        <label for="title">Case Title *</label>
+        <input
+          type="text"
+          id="title"
+          name="title"
+          maxlength="150"
+          placeholder="Enter a clear case title"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label for="category">Category *</label>
+        <select id="category" name="category" required>
+          <option value="">Select a category</option>
+          <option value="Digital Investigation">Digital Investigation</option>
+          <option value="Social Investigation">Social Investigation</option>
+          <option value="Historical Research">Historical Research</option>
+          <option value="Scientific Research">Scientific Research</option>
+          <option value="Psychological Research">Psychological Research</option>
+          <option value="Unsolved Mystery">Unsolved Mystery</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="description">Case Description *</label>
+        <textarea
+          id="description"
+          name="description"
+          maxlength="10000"
+          placeholder="Describe the matter, relevant context, available evidence and what you want reviewed..."
+          required
+        ></textarea>
+        <small>Maximum 10,000 characters. Provide only information you are legally allowed to share.</small>
+      </div>
+
+      <div class="field">
+        <label for="files">Attachments (Optional)</label>
+        <input
+          type="file"
+          id="files"
+          name="files"
+          multiple
+          accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.pdf,.txt"
+        >
+        <div class="hint">
+          Maximum 5 files. Each file must be 10 MB or smaller.
+          Allowed: JPG, PNG, WEBP, MP4, WEBM, PDF and TXT.
+        </div>
+        <div id="fileList" class="file-list"></div>
+      </div>
+
+      <button type="submit" id="submitButton">
+        Submit Case
+      </button>
+
+      <div id="message" role="status" aria-live="polite"></div>
+
+    </form>
+
+    <div class="notice">
+      <strong>Important:</strong> Do not submit passwords, private credentials,
+      sensitive personal records, illegally obtained material, or information
+      intended to expose or target another person. Do not conduct unauthorized
+      access, surveillance or confrontation.
+      <br><br>
+      Submitted cases remain subject to review by Vertex LabX administrators.
+    </div>
+  </div>
+</main>
+
+<footer>
+  Vertex LabX | Veritas in Vertex
+</footer>
+
+<script>
+const SUPABASE_URL = "https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY = "sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const form = document.getElementById("caseForm");
+const fileInput = document.getElementById("files");
+const fileList = document.getElementById("fileList");
+const submitButton = document.getElementById("submitButton");
+const message = document.getElementById("message");
+
+const MAX_FILES = 5;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+const allowedTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "video/mp4",
+  "video/webm",
+  "application/pdf",
+  "text/plain"
+];
+
+function showMessage(text, type) {
+  message.className = type;
+  message.textContent = text;
+}
+
+fileInput.addEventListener("change", () => {
+  const files = Array.from(fileInput.files || []);
+
+  fileList.textContent = files.length
+    ? files.map(file =>
+        `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`
+      ).join("\n")
+    : "No files selected.";
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  message.className = "";
+  message.textContent = "";
+
+  const files = Array.from(fileInput.files || []);
+
+  if (files.length > MAX_FILES) {
+    showMessage("You can attach a maximum of 5 files.", "error");
+    return;
+  }
+
+  for (const file of files) {
+    if (file.size > MAX_FILE_SIZE) {
+      showMessage(`File too large: ${file.name}`, "error");
+      return;
+    }
+
+    if (!allowedTypes.includes(file.type)) {
+      showMessage(`Unsupported file type: ${file.name}`, "error");
+      return;
+    }
+  }
+
+  const formData = new FormData();
+
+  formData.append("email", document.getElementById("email").value.trim());
+  formData.append("title", document.getElementById("title").value.trim());
+  formData.append("category", document.getElementById("category").value);
+  formData.append("description", document.getElementById("description").value.trim());
+
+  files.forEach(file => {
+    formData.append("files", file);
+  });
+
+  submitButton.disabled = true;
+  submitButton.textContent = "Submitting...";
+
+  try {
+    const { data, error } = await client.functions.invoke(
+      "submit-case",
+      { body: formData }
+    );
+
+    if (error) {
+      let detail = error.message || "Request failed.";
+
+      try {
+        const context = error.context;
+        if (context && typeof context.json === "function") {
+          const body = await context.json();
+          detail = body.message || detail;
+        }
+      } catch (_) {}
+
+      throw new Error(detail);
+    }
+
+    if (!data || !data.success) {
+      throw new Error(data?.message || "Submission failed.");
+    }
+
+    form.reset();
+    fileList.textContent = "";
+
+    message.className = "success";
+    message.innerHTML = "";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Case submitted successfully.";
+
+    const description = document.createElement("div");
+    description.textContent =
+      "Your submission is awaiting administrative review. Save this tracking code:";
+
+    const tracking = document.createElement("div");
+    tracking.className = "tracking";
+    tracking.textContent = data.case_code || "Unavailable";
+
+    message.append(heading, description, tracking);
+    message.style.display = "block";
+
+  } catch (error) {
+    showMessage(
+      error.message || "Something went wrong. Please try again later.",
+      "error"
+    );
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "Submit Case";
+  }
+});
+</script>
+
+</body>
+</html>
