@@ -36,15 +36,15 @@
     <div class="eyebrow">Independent Investigation Organization</div>
     <h1>Veritas in Vertex.</h1>
     <p>We investigate questions, examine human psychology, and challenge minds through research, critical thinking, and strategic games.</p>
-    <div class="hero-actions"><a class="btn primary" href="#investigation">Explore Vertex</a><button class="btn" data-modal="caseModal">Submit a Case</button></div>
+<div class="hero-actions"><a class="btn primary" href="#investigation">Explore Vertex</a><a class="btn" href="submit-case.html">Submit a Case</a></div>
   </div>
 </section>
 
 <section class="section" id="investigation">
  <div class="wrap">
-  <div class="section-head"><div><div class="eyebrow">01 / Core Division</div><h2>Investigation</h2><p class="section-intro">The public face of Vertex LabX. We examine questions and cases through structured inquiry, evidence, and critical analysis.</p></div><button class="btn" data-modal="caseModal">Submit a Case +</button></div>
+  <div class="section-head"><div><div class="eyebrow">01 / Core Division</div><h2>Investigation</h2><p class="section-intro">The public face of Vertex LabX. We examine questions and cases through structured inquiry, evidence, and critical analysis.</p></div><a class="btn" href="submit-case.html">Submit a Case +</a></div>
   <div class="grid">
-   <article class="card"><span class="num">01 — CASE INTAKE</span><h3>Submit a Case</h3><p>Share a question, puzzle, or issue for the team to review. Do not submit private or sensitive personal information.</p><a class="link" href="#" data-modal="caseModal">Open submission form ↗</a></article>
+   <article class="card"><span class="num">01 — CASE INTAKE</span><h3>Submit a Case</h3><p>Share a question, puzzle, or issue for the team to review. Do not submit private or sensitive personal information.</p><a class="link" href="submit-case.html">Open submission form ↗</a></article>
    <article class="card"><span class="num">02 — PROCESS</span><h3>Research & Analysis</h3><p>Accepted cases may be assigned to members for lawful, ethical, evidence-based research.</p><a class="link" href="#achievements">View achievements ↗</a></article>
    <article class="card"><span class="num">03 — OUTCOME</span><h3>Findings</h3><p>Public summaries can share useful conclusions while protecting privacy and respecting consent.</p><a class="link" href="#achievements">Explore findings ↗</a></article>
   </div>
@@ -105,8 +105,6 @@
 </main>
 
 <footer class="footer"><div class="wrap footer-row"><div>© 2026 Vertex LabX · Veritas in Vertex.</div><div>Investigate responsibly. Respect privacy. Seek evidence.</div></div></footer>
-
-<div class="modal" id="caseModal"><div class="modal-box"><button class="close" data-close>×</button><h2>Submit a Case</h2><p>Share a case for review. This preview does not send or store submissions.</p><form data-demo-form><div class="field"><label>Case title</label><input required placeholder="Give your case a clear title"></div><div class="field"><label>Category</label><select><option>General Investigation</option><option>Research Question</option><option>Logic / Problem</option><option>Other</option></select></div><div class="field"><label>Description</label><textarea required placeholder="Explain the question or issue..."></textarea></div><div class="field"><label>Reference link (optional)</label><input type="url" placeholder="https://"></div><div class="field"><label>Attachment (optional)</label><input type="file" accept="image/*,video/*,.pdf"></div><div class="field"><label>Contact email (optional)</label><input type="email" placeholder="you@example.com"></div><button class="btn primary" type="submit">Submit Preview</button><div class="toast">Demo only: submission is not stored or sent. Backend setup is required.</div></form></div></div>
 
 
 <div class="modal" id="joinModal">
@@ -184,13 +182,6 @@ function openModal(id){document.getElementById(id)?.classList.add('show')}
 document.querySelectorAll('[data-modal]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openModal(el.dataset.modal);menu.classList.remove('open')}));
 document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',()=>el.closest('.modal').classList.remove('show')));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
-
-document.querySelectorAll('[data-demo-form]').forEach(form =>
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    form.querySelector('.toast').classList.add('show');
-  })
-);
 
 document.getElementById('membershipForm').addEventListener('submit', async e => {
   e.preventDefault();
