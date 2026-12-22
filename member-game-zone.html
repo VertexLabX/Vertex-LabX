@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Member Game Zone | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
+  --line:#303034;--text:#f5f5f5;--muted:#99999f;
+  --green:#55d69e;--red:#ff8585;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.container{max-width:1050px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:20px}
+h1{font-size:24px;margin:0}
+h2{font-size:21px}
+h3{font-size:18px}
+p{line-height:1.6}
+.muted{color:var(--muted);font-size:13px}
+button,a{display:inline-block;background:var(--panel2);color:white;border:1px solid #45454b;border-radius:7px;padding:10px 14px;cursor:pointer;text-decoration:none;font:inherit}
+button:hover,a:hover{background:#343438}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.tag{display:inline-block;padding:5px 10px;border:1px solid #555;border-radius:20px;font-size:11px;color:#ddd}
+.event-card img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:12px}
+.detail{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:9px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.field{margin-top:17px}
+.hidden{display:none!important}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+#message{overflow-wrap:anywhere}
+.success{color:var(--green)}
+.error{color:var(--red)}
+footer{text-align:center;color:#666;font-size:12px;padding:30px}
+@media(max-width:600px){body{padding:12px}.panel,.card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Member Game Zone</p>
+  </div>
+  <div>
+    <a href="member.html">Dashboard</a>
+    <a href="community.html">Community</a>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Member Access</h2>
+  <p class="muted" id="profileInfo">Verifying member access...</p>
+  <p class="muted" id="message">Loading...</p>
+</section>
+
+<section class="panel">
+  <h2>Game Events</h2>
+  <p class="muted">Explore events and participate in available games.</p>
+  <div id="eventList" class="grid"></div>
+</section>
+
+<section id="detailPanel" class="panel hidden">
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+    <h2>Game Details</h2>
+    <button id="closeBtn">Close</button>
+  </div>
+
+  <div class="field">
+    <label class="muted">Game Name</label>
+    <div class="detail" id="detailName"></div>
+  </div>
+
+  <div class="field">
+    <label class="muted">Tagline</label>
+    <div class="detail" id="detailTagline"></div>
+  </div>
+
+  <div class="field">
+    <label class="muted">Event Status</label>
+    <div class="detail" id="detailStatus"></div>
+  </div>
+
+  <div class="field">
+    <label class="muted">Rules</label>
+    <div class="detail" id="detailRules"></div>
+  </div>
+
+  <div class="field">
+    <label class="muted">Scoring System</label>
+    <div class="detail" id="detailScoring"></div>
+  </div>
+
+  <div class="field">
+    <label class="muted">Game Information</label>
+    <div class="detail" id="detailConfig"></div>
+  </div>
+
+  <div class="field">
+    <label class="muted">Schedule</label>
+    <div class="detail" id="detailSchedule"></div>
+  </div>
+
+  <div class="field">
+    <label class="muted">Participants</label>
+    <div class="detail" id="detailParticipants">Loading...</div>
+  </div>
+
+  <div class="field" id="joinArea"></div>
+
+  <div class="field">
+    <a id="openGameBtn" class="hidden">Open Game Interface</a>
+  </div>
+</section>
+
+</div>
+
+<footer>VERTEX LABX · VERITAS IN VERTEX</footer>
+
+<script>
+const SUPABASE_URL='https://xnwnzhhtziejtnxtvfay.supabase.co';
+const SUPABASE_KEY='sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+let currentUser=null;
+let allEvents=[];
+let selectedEvent=null;
+
+function message(text,type=''){
+  $('message').textContent=text;
+  $('message').className='muted '+type;
+}
+
+function valueOrDefault(value,fallback='Not provided'){
+  return value===null||value===undefined||value===''?fallback:String(value);
+}
+
+function formatDate(value){
+  if(!value)return 'Not scheduled';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'Not scheduled':date.toLocaleString();
+}
+
+function safeJSON(value){
+  if(value===null||value===undefined)return 'Not configured yet.';
+  if(typeof value==='string')return value;
+  try{return JSON.stringify(value,null,2);}
+  catch{return 'Not available.';}
+}
+
+async function initialize(){
+  try{
+    message('Checking login...');
+
+    const {data,error}=await db.auth.getSession();
+
+    if(error)throw error;
+
+    if(!data.session){
+      location.replace('member.html');
+      return;
+    }
+
+    currentUser=data.session.user;
+
+    message('Verifying member account...');
+
+    const {data:profile,error:profileError}=await db
+      .from('profiles')
+      .select('id,display_name,role')
+      .eq('id',currentUser.id)
+      .maybeSingle();
+
+    if(profileError)throw profileError;
+
+    if(!profile||profile.role!=='member'){
+      message('Member access required. Please contact an administrator.','error');
+      return;
+    }
+
+    $('profileInfo').textContent=
+      'Welcome, '+valueOrDefault(profile.display_name,'Member');
+
+    await loadEvents();
+
+  }catch(error){
+    message('Access verification failed: '+error.message,'error');
+  }
+}
+
+async function loadEvents(){
+  message('Loading game events...');
+  $('eventList').replaceChildren();
+
+  const {data,error}=await db
+    .from('vlx_game_events')
+    .select('id,game_name,tagline,cover_image_url,status,registration_enabled,starts_at,ends_at,created_at')
+    .neq('status','draft')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    message('Could not load events: '+error.message,'error');
+    return;
+  }
+
+  allEvents=data||[];
+
+  if(!allEvents.length){
+    message('No game events are currently available.');
+    const empty=document.createElement('div');
+    empty.className='empty';
+    empty.textContent='New game events will appear here when published.';
+    $('eventList').appendChild(empty);
+    return;
+  }
+
+  allEvents.forEach(event=>{
+    const card=document.createElement('article');
+    card.className='card event-card';
+
+    if(event.cover_image_url){
+      const img=document.createElement('img');
+      img.src=event.cover_image_url;
+      img.alt='Game event cover';
+      img.loading='lazy';
+      card.appendChild(img);
+    }
+
+    const status=document.createElement('span');
+    status.className='tag';
+    status.textContent=event.status.replaceAll('_',' ').toUpperCase();
+
+    const title=document.createElement('h3');
+    title.textContent=event.game_name;
+
+    const tagline=document.createElement('p');
+    tagline.className='muted';
+    tagline.textContent=valueOrDefault(event.tagline,'No tagline');
+
+    const date=document.createElement('p');
+    date.className='muted';
+    date.textContent='Start: '+formatDate(event.starts_at);
+
+    const view=document.createElement('button');
+    view.textContent='View Game Details';
+    view.addEventListener('click',()=>openEvent(event.id));
+
+    card.append(status,title,tagline,date,view);
+    $('eventList').appendChild(card);
+  });
+
+  message(allEvents.length+' event(s) available.');
+}
+
+function setDetail(id,value){
+  $(id).textContent=valueOrDefault(value);
+}
+
+async function openEvent(id){
+  const event=allEvents.find(item=>item.id===id);
+  if(!event)return;
+
+  selectedEvent=event;
+
+  setDetail('detailName',event.game_name);
+  setDetail('detailTagline',event.tagline);
+  setDetail('detailStatus',event.status.replaceAll('_',' ').toUpperCase());
+  setDetail('detailRules',event.rules);
+  setDetail('detailScoring',safeJSON(event.scoring_system));
+  setDetail('detailConfig',safeJSON(event.game_config));
+
+  setDetail(
+    'detailSchedule',
+    'Start: '+formatDate(event.starts_at)+'\nEnd: '+formatDate(event.ends_at)
+  );
+
+  $('detailPanel').classList.remove('hidden');
+  $('joinArea').replaceChildren();
+
+  const joinButton=document.createElement('button');
+  joinButton.textContent='Join This Game';
+  joinButton.disabled=true;
+
+  const participantText=$('detailParticipants');
+  participantText.textContent='Loading participants...';
+
+  const {data:participants,error}=await db
+    .from('vlx_game_participants')
+    .select('id,user_id,status,score')
+    .eq('event_id',event.id);
+
+  if(selectedEvent?.id!==id)return;
+
+  if(error){
+    participantText.textContent='Could not load participant information: '+error.message;
+  }else{
+    const active=(participants||[]).filter(p=>p.status==='joined'||p.status==='approved');
+    participantText.textContent=active.length+' participant(s) joined.';
+  }
+
+  const alreadyJoined=(participants||[]).some(
+    p=>p.user_id===currentUser.id&&p.status!=='withdrawn'
+  );
+
+  const joinOpen=
+    event.status==='published'&&
+    event.registration_enabled===true&&
+    (!event.registration_deadline||new Date(event.registration_deadline)>new Date());
+
+  if(alreadyJoined){
+    joinButton.textContent='Already Registered';
+    joinButton.disabled=true;
+    $('joinArea').appendChild(joinButton);
+  }else if(joinOpen){
+    joinButton.disabled=false;
+    joinButton.addEventListener('click',()=>joinEvent(event.id,joinButton));
+    $('joinArea').appendChild(joinButton);
+  }else{
+    const note=document.createElement('p');
+    note.className='muted';
+    note.textContent='Registration is currently unavailable.';
+    $('joinArea').appendChild(note);
+  }
+
+  if(event.status==='live'){
+    const open=$('openGameBtn');
+    open.href='game-room.html?event='+encodeURIComponent(event.id);
+    open.classList.remove('hidden');
+  }else{
+    $('openGameBtn').classList.add('hidden');
+  }
+
+  $('detailPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function joinEvent(eventId,button){
+  button.disabled=true;
+  button.textContent='Joining...';
+
+  try{
+    const {error}=await db
+      .from('vlx_game_participants')
+      .insert({
+        event_id:eventId,
+        user_id:currentUser.id
+      });
+
+    if(error)throw error;
+
+    button.textContent='Successfully Joined';
+    $('detailParticipants').textContent='Registration successful. Refreshing participant count...';
+
+    await openEvent(eventId);
+
+  }catch(error){
+    button.disabled=false;
+    button.textContent='Join This Game';
+    $('detailParticipants').textContent='Registration failed: '+error.message;
+  }
+}
+
+$('closeBtn').addEventListener('click',()=>{
+  selectedEvent=null;
+  $('detailPanel').classList.add('hidden');
+});
+
+$('logoutBtn').addEventListener('click',async()=>{
+  await db.auth.signOut();
+  location.replace('member.html');
+});
+
+db.auth.onAuthStateChange((event)=>{
+  if(event==='SIGNED_OUT')location.replace('member.html');
+});
+
+initialize();
+</script>
+</body>
+</html>
