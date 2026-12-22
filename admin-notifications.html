@@ -4,7 +4,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b0b0c">
 <title>Notification Control | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -20,7 +19,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:17px 0 7px}
 input,textarea,select{width:100%;padding:12px;background:#202023;color:white;border:1px solid var(--line);border-radius:7px;font:inherit}
 textarea{min-height:100px;resize:vertical}
 button{padding:12px 17px;background:white;color:black;border:0;border-radius:7px;font-weight:700;cursor:pointer;margin-top:18px}
-button:disabled{opacity:.5;cursor:not-allowed}
+button:disabled{opacity:.5}
 #notice{display:none;padding:13px;margin-top:15px;border-radius:8px;overflow-wrap:anywhere}
 .error{display:block!important;background:#351c1c;color:#ffaaaa}
 .ok{display:block!important;background:#183324;color:#9be6b7}
@@ -28,6 +27,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
+
 <header>
  <div class="logo">VERTEX <span>LABX</span></div>
  <button onclick="location.href='admin.html'">Dashboard</button>
@@ -39,155 +39,150 @@ button:disabled{opacity:.5;cursor:not-allowed}
  <div id="notice"></div>
 
  <div class="panel">
-  <form id="notificationForm">
-   <label>Recipient</label>
-   <select id="recipient">
-    <option value="all">All Members</option>
-   </select>
+  <label>Recipient</label>
+  <select id="recipient">
+   <option value="all">All Members</option>
+  </select>
 
-   <label>Notification Title</label>
-   <input id="title" maxlength="100" required placeholder="Notification title">
+  <label>Notification Title</label>
+  <input id="title" maxlength="100" placeholder="Notification title">
 
-   <label>Message</label>
-   <textarea id="body" maxlength="1000" required placeholder="Write your notification..."></textarea>
+  <label>Message</label>
+  <textarea id="message" maxlength="1000" placeholder="Write your notification..."></textarea>
 
-   <label>Notification Type</label>
-   <select id="type">
-    <option value="announcement">Announcement</option>
-    <option value="game">Game Event</option>
-    <option value="poll">Poll</option>
-    <option value="system">System</option>
-   </select>
+  <label>Notification Type</label>
+  <select id="type">
+   <option value="announcement">Announcement</option>
+   <option value="game">Game Event</option>
+   <option value="poll">Poll</option>
+   <option value="system">System</option>
+  </select>
 
-   <label>Target Link (optional)</label>
-   <input id="link" placeholder="community.html">
+  <label>Target Link (optional)</label>
+  <input id="link" placeholder="community.html">
 
-   <button id="sendBtn" type="submit">Send Notification</button>
-  </form>
+  <button id="sendBtn" type="button">Send Notification</button>
  </div>
 </div>
 
 <script>
+(async function(){
+
 const URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
 const KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
-const db=supabase.createClient(URL,KEY);
+const db=window.supabase.createClient(URL,KEY);
 
 const notice=document.getElementById("notice");
 const btn=document.getElementById("sendBtn");
+const recipient=document.getElementById("recipient");
 
 function show(message,type){
  notice.textContent=message;
  notice.className=type;
+ notice.style.display="block";
 }
 
-async function init(){
- try{
-  const {data:{session},error:authError}=await db.auth.getSession();
+try{
+ show("Checking admin access...","ok");
 
-  if(authError)throw authError;
-  if(!session){
-   location.href="member.html";
-   return;
-  }
-
-  const {data:profile,error}=await db.from("profiles")
-   .select("role")
-   .eq("id",session.user.id)
-   .single();
-
-  if(error)throw error;
-
-  const role=String(profile?.role||"").trim().toLowerCase();
-
-  if(!["admin","owner"].includes(role)){
-   document.querySelector(".container").innerHTML="<h2>Admin access required.</h2>";
-   return;
-  }
-
-  const {data:members,error:memberError}=await db.from("profiles")
-   .select("id,display_name")
-   .eq("role","member")
-   .order("display_name");
-
-  if(memberError)throw memberError;
-
-  const select=document.getElementById("recipient");
-
-  (members||[]).forEach(member=>{
-   const option=document.createElement("option");
-   option.value=member.id;
-   option.textContent=member.display_name||"Member";
-   select.appendChild(option);
-  });
-
-  show("Admin verified. "+(members||[]).length+" member(s) loaded.","ok");
-
- }catch(error){
-  show("Initialization failed: "+(error.message||JSON.stringify(error)),"error");
+ const {data:{session},error:authError}=await db.auth.getSession();
+ if(authError)throw authError;
+ if(!session){
+  show("No active login. Please login first.","error");
+  btn.disabled=true;
+  return;
  }
+
+ const {data:profile,error:profileError}=await db.from("profiles")
+  .select("role")
+  .eq("id",session.user.id)
+  .single();
+
+ if(profileError)throw profileError;
+
+ const role=String(profile.role||"").trim().toLowerCase();
+ if(!["admin","owner"].includes(role)){
+  show("Admin access required.","error");
+  btn.disabled=true;
+  return;
+ }
+
+ const {data:members,error:memberError}=await db.from("profiles")
+  .select("id,display_name")
+  .eq("role","member")
+  .order("display_name");
+
+ if(memberError)throw memberError;
+
+ (members||[]).forEach(m=>{
+  const option=document.createElement("option");
+  option.value=m.id;
+  option.textContent=m.display_name||"Member";
+  recipient.appendChild(option);
+ });
+
+ show("Ready. "+(members||[]).length+" members loaded.","ok");
+
+}catch(error){
+ show("SETUP ERROR: "+error.message,"error");
+ btn.disabled=true;
 }
 
-document.getElementById("notificationForm").addEventListener("submit",async e=>{
- e.preventDefault();
+btn.addEventListener("click",async function(){
 
+ show("Button clicked. Processing...","ok");
  btn.disabled=true;
  btn.textContent="Sending...";
- notice.style.display="none";
 
  try{
-  const recipient=document.getElementById("recipient").value;
   const title=document.getElementById("title").value.trim();
-  const message=document.getElementById("body").value.trim();
+  const message=document.getElementById("message").value.trim();
   const type=document.getElementById("type").value;
   const link=document.getElementById("link").value.trim();
+  const selected=recipient.value;
 
   if(!title||!message)throw new Error("Title and message are required.");
 
-  if(link&&!/^(https?:\/\/|\/|[a-zA-Z0-9_-]+\.html(?:[?#].*)?$)/.test(link)){
-   throw new Error("Invalid target link.");
-  }
+  let query=db.from("profiles").select("id").eq("role","member");
 
-  let query=db.from("profiles")
-   .select("id")
-   .eq("role","member");
+  if(selected!=="all")query=query.eq("id",selected);
 
-  if(recipient!=="all"){
-   query=query.eq("id",recipient);
-  }
+  const {data:members,error:readError}=await query;
 
-  const {data:members,error:memberError}=await query;
+  if(readError)throw new Error("Member loading failed: "+readError.message);
+  if(!members||members.length===0)throw new Error("No recipients found.");
 
-  if(memberError)throw new Error("Could not load recipients: "+memberError.message);
-  if(!members||members.length===0)throw new Error("No members found. No notification was sent.");
-
-  const rows=members.map(member=>({
-   user_id:member.id,
+  const rows=members.map(m=>({
+   user_id:m.id,
    title:title,
    body:message,
    notification_type:type,
    target_url:link||null
   }));
 
-  const {error:insertError}=await db
+  const {data,error:insertError}=await db
    .from("vlx_notifications")
-   .insert(rows);
+   .insert(rows)
+   .select("id");
 
-  if(insertError){
-   throw new Error("Notification insert failed: "+insertError.message+
-    (insertError.code?" | Code: "+insertError.code:""));
-  }
+  if(insertError)throw new Error("DATABASE ERROR: "+insertError.message);
 
-  show("SUCCESS! Notification sent to "+members.length+" member(s). Form data has been kept. Check the member inbox now.","ok");
+  show("SUCCESS! "+data.length+" notification(s) sent.","ok");
+
+  document.getElementById("title").value="";
+  document.getElementById("message").value="";
+  document.getElementById("link").value="";
 
  }catch(error){
-  show("FAILED: "+(error.message||"Unknown error")+". Your form data has been preserved.","error");
+  show("SEND FAILED: "+error.message,"error");
  }finally{
   btn.disabled=false;
   btn.textContent="Send Notification";
  }
+
 });
 
-init();
+})();
 </script>
 </body>
 </html>
