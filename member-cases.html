@@ -210,6 +210,13 @@ footer{
     <div class="detail" id="detailSummary"></div>
   </div>
 
+<div class="field">
+  <label>Attachments</label>
+  <div class="detail" id="attachmentList">
+    Open a case to load attachments.
+  </div>
+</div>
+  
   <div class="field">
     <label>Submitted At</label>
     <div class="detail" id="detailDate"></div>
@@ -434,13 +441,70 @@ function renderCases(){
   });
 }
 
-function openCase(id){
+
+async function openCase(id){
 
   const item = allCases.find(c => c.id === id);
 
   if(!item || item.assigned_member !== currentUser.id){
     return;
   }
+
+  selectedCase = item;
+
+  setDetail('detailCode',item.case_code);
+  setDetail('detailTitle',item.title);
+  setDetail('detailCategory',item.category);
+  setDetail('detailStatus',item.status);
+  setDetail('detailDescription',item.description);
+  setDetail('detailSummary',item.public_summary);
+  setDetail('detailDate',formatDate(item.created_at));
+
+  $('detailPanel').classList.remove('hidden');
+  $('attachmentList').textContent = 'Loading attachments...';
+
+  $('detailPanel').scrollIntoView({
+    behavior:'smooth',
+    block:'start'
+  });
+
+  const { data, error } = await db.functions.invoke(
+    'get-case-files',
+    { body: { case_id: item.id } }
+  );
+
+  if(error || !data || !data.success){
+    $('attachmentList').textContent =
+      data?.error || error?.message || 'Could not load attachments.';
+    return;
+  }
+
+  const files = data.files || [];
+  const container = $('attachmentList');
+  container.replaceChildren();
+
+  if(files.length === 0){
+    container.textContent = 'No attachments found.';
+    return;
+  }
+
+  files.forEach(file => {
+    const wrapper = document.createElement('div');
+    wrapper.style.marginBottom = '14px';
+
+    const name = document.createElement('p');
+    name.textContent = file.file_name;
+
+    const link = document.createElement('a');
+    link.href = file.signed_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'View / Download';
+
+    wrapper.append(name,link);
+    container.appendChild(wrapper);
+  });
+}
 
   selectedCase = item;
 
