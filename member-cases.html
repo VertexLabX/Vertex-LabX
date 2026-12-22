@@ -20,7 +20,9 @@
   --green:#55d69e;
   --red:#ff8585;
 }
+
 *{box-sizing:border-box}
+
 body{
   margin:0;
   padding:20px;
@@ -28,7 +30,9 @@ body{
   color:var(--text);
   font-family:Arial,sans-serif;
 }
+
 .container{max-width:1000px;margin:auto}
+
 header{
   display:flex;
   justify-content:space-between;
@@ -38,11 +42,14 @@ header{
   padding-bottom:20px;
   border-bottom:1px solid var(--line);
 }
+
 h1{font-size:24px;margin:0}
 h2{font-size:20px;margin:0 0 12px}
 h3{font-size:17px;margin:10px 0}
 p{line-height:1.6}
+
 .muted{color:var(--muted);font-size:13px}
+
 .panel{
   background:var(--panel);
   border:1px solid var(--line);
@@ -50,6 +57,7 @@ p{line-height:1.6}
   padding:20px;
   margin-top:22px;
 }
+
 button,a{
   display:inline-block;
   background:var(--panel2);
@@ -61,8 +69,10 @@ button,a{
   text-decoration:none;
   font:inherit;
 }
+
 button:hover,a:hover{background:#343438}
 button:disabled{opacity:.5;cursor:not-allowed}
+
 input,select{
   width:100%;
   background:var(--panel2);
@@ -72,12 +82,14 @@ input,select{
   padding:12px;
   font:inherit;
 }
+
 .filters{
   display:grid;
   grid-template-columns:2fr 1fr;
   gap:12px;
   margin-top:18px;
 }
+
 .case{
   background:#19191c;
   border:1px solid var(--line);
@@ -85,6 +97,7 @@ input,select{
   padding:18px;
   margin-top:14px;
 }
+
 .case-top{
   display:flex;
   justify-content:space-between;
@@ -92,7 +105,9 @@ input,select{
   gap:12px;
   flex-wrap:wrap;
 }
+
 .case-code{font-weight:bold;font-size:16px}
+
 .tag{
   display:inline-block;
   padding:5px 10px;
@@ -101,6 +116,7 @@ input,select{
   font-size:11px;
   color:#ddd;
 }
+
 .detail{
   background:var(--panel2);
   border:1px solid var(--line);
@@ -111,24 +127,59 @@ input,select{
   line-height:1.6;
   margin-top:8px;
 }
+
 .field{margin-top:15px}
+
 .field label{
   color:var(--muted);
   font-size:12px;
 }
+
 .hidden{display:none!important}
+
 .empty{
   padding:30px 10px;
   text-align:center;
   color:var(--muted);
 }
+
 #message{overflow-wrap:anywhere}
+
+.attachment-item{
+  padding:14px 0;
+  border-bottom:1px solid #45454b;
+}
+
+.attachment-item:last-child{
+  border-bottom:none;
+}
+
+.attachment-name{
+  font-weight:bold;
+  overflow-wrap:anywhere;
+}
+
+.attachment-preview{
+  display:block;
+  max-width:100%;
+  max-height:350px;
+  margin:10px 0;
+  border-radius:8px;
+  object-fit:contain;
+}
+
+.attachment-link{
+  color:white;
+  text-decoration:underline;
+}
+
 footer{
   text-align:center;
   color:#666;
   font-size:12px;
   padding:28px;
 }
+
 @media(max-width:600px){
   body{padding:12px}
   .panel{padding:14px}
@@ -145,6 +196,7 @@ footer{
     <h1>VERTEX LABX</h1>
     <p class="muted">Member Investigation Portal</p>
   </div>
+
   <div>
     <a href="member.html">Dashboard</a>
     <button id="refreshBtn">Refresh</button>
@@ -154,7 +206,11 @@ footer{
 
 <section class="panel">
   <h2>My Assigned Cases</h2>
-  <p class="muted" id="profileInfo">Checking member access...</p>
+
+  <p class="muted" id="profileInfo">
+    Checking member access...
+  </p>
+
   <p class="muted" id="message">Loading...</p>
 
   <div class="filters">
@@ -175,6 +231,7 @@ footer{
 </section>
 
 <section id="detailPanel" class="panel hidden">
+
   <div class="case-top">
     <h2>Case Details</h2>
     <button id="closeBtn">Close</button>
@@ -210,13 +267,13 @@ footer{
     <div class="detail" id="detailSummary"></div>
   </div>
 
-<div class="field">
-  <label>Attachments</label>
-  <div class="detail" id="attachmentList">
-    Open a case to load attachments.
+  <div class="field">
+    <label>Attachments</label>
+    <div class="detail" id="attachmentList">
+      Open a case to load attachments.
+    </div>
   </div>
-</div>
-  
+
   <div class="field">
     <label>Submitted At</label>
     <div class="detail" id="detailDate"></div>
@@ -226,6 +283,7 @@ footer{
     This is a read-only case view. Members cannot change
     case status or investigation assignments here.
   </p>
+
 </section>
 
 </div>
@@ -250,6 +308,8 @@ let currentUser = null;
 let activeProfile = null;
 let allCases = [];
 let selectedCase = null;
+let attachmentRequestId = 0;
+let isInitializing = false;
 
 function setMessage(text){
   $('message').textContent = text;
@@ -277,93 +337,131 @@ function formatDate(value){
 
 async function initialize(){
 
+  if(isInitializing) return;
+  isInitializing = true;
+
   setMessage('Checking login...');
 
-  const {data,error} = await db.auth.getSession();
-
-  if(error || !data.session){
-    location.replace('member.html');
-    return;
-  }
-
-  currentUser = data.session.user;
-
-  let selectedId = null;
-
   try{
-    selectedId = localStorage.getItem(
-      'vertex_selected_profile_' + currentUser.id
-    );
+
+    const {data,error} = await db.auth.getSession();
+
+    if(error || !data.session){
+      location.replace('member.html');
+      return;
+    }
+
+    currentUser = data.session.user;
+
+    let selectedId = null;
+
+    try{
+      selectedId = localStorage.getItem(
+        'vertex_selected_profile_' + currentUser.id
+      );
+    }catch(error){
+      setMessage('Could not access saved member profile.');
+      return;
+    }
+
+    if(!selectedId){
+      setMessage('Please select a member profile first.');
+
+      $('profileInfo').textContent =
+        'No selected profile was found.';
+
+      return;
+    }
+
+    const {data:profile,error:profileError} = await db
+      .from('member_profiles')
+      .select('id,display_name,member_code,is_active,auth_user_id')
+      .eq('id',selectedId)
+      .eq('auth_user_id',currentUser.id)
+      .eq('is_active',true)
+      .maybeSingle();
+
+    if(profileError){
+      setMessage(
+        'Profile verification failed: ' + profileError.message
+      );
+      return;
+    }
+
+    if(!profile){
+      setMessage('This profile is unavailable or inactive.');
+
+      $('profileInfo').textContent =
+        'Return to your dashboard and select an active profile.';
+
+      return;
+    }
+
+    activeProfile = profile;
+
+    $('profileInfo').textContent =
+      'Profile: ' + profile.display_name +
+      ' | Member Code: ' + profile.member_code;
+
+    await loadCases();
+
   }catch(error){
-    selectedId = null;
+
+    setMessage('Initialization failed: ' + error.message);
+
+  }finally{
+    isInitializing = false;
   }
-
-  if(!selectedId){
-    setMessage('Please select a member profile first.');
-    $('profileInfo').textContent =
-      'No selected profile was found.';
-    return;
-  }
-
-  const {data:profile,error:profileError} = await db
-    .from('member_profiles')
-    .select('id,display_name,member_code,is_active,auth_user_id')
-    .eq('id',selectedId)
-    .eq('auth_user_id',currentUser.id)
-    .eq('is_active',true)
-    .maybeSingle();
-
-  if(profileError){
-    setMessage('Profile verification failed: ' + profileError.message);
-    return;
-  }
-
-  if(!profile){
-    setMessage('This profile is unavailable or inactive.');
-    $('profileInfo').textContent =
-      'Return to your dashboard and select an active profile.';
-    return;
-  }
-
-  activeProfile = profile;
-
-  $('profileInfo').textContent =
-    'Profile: ' + profile.display_name +
-    ' | Member Code: ' + profile.member_code;
-
-  await loadCases();
 }
 
 async function loadCases(){
 
-  setMessage('Loading your assigned cases...');
-
-  $('caseList').replaceChildren();
-  $('detailPanel').classList.add('hidden');
-
-  const {data,error} = await db
-    .from('cases')
-    .select(`
-      id,
-      case_code,
-      title,
-      description,
-      category,
-      status,
-      public_summary,
-      assigned_member,
-      created_at
-    `)
-    .eq('assigned_member',currentUser.id)
-    .order('created_at',{ascending:false});
-
-  if(error){
-    setMessage('Could not load cases: ' + error.message);
+  if(!currentUser){
+    setMessage('Member session unavailable.');
     return;
   }
 
-  allCases = data || [];
-  renderCases();
+  setMessage('Loading your assigned cases...');
+
+  $('caseList').replaceChildren();
+
+  attachmentRequestId++;
+  selectedCase = null;
+
+  $('detailPanel').classList.add('hidden');
+
+  try{
+
+    const {data,error} = await db
+      .from('cases')
+      .select(`
+        id,
+        case_code,
+        title,
+        description,
+        category,
+        status,
+        public_summary,
+        assigned_member,
+        created_at
+      `)
+      .eq('assigned_member',currentUser.id)
+      .order('created_at',{ascending:false});
+
+    if(error){
+      setMessage('Could not load cases: ' + error.message);
+      return;
+    }
+
+    allCases = data || [];
+
+    renderCases();
+
+  }catch(error){
+
+    setMessage('Case loading failed: ' + error.message);
+
+  }
 }
 
 function renderCases(){
@@ -386,16 +484,22 @@ function renderCases(){
   });
 
   const list = $('caseList');
+
   list.replaceChildren();
 
   setMessage(filtered.length + ' assigned case(s) found.');
 
   if(filtered.length === 0){
+
     const empty = document.createElement('div');
+
     empty.className = 'empty';
+
     empty.textContent =
       'No cases have been assigned to your account yet.';
+
     list.appendChild(empty);
+
     return;
   }
 
@@ -430,17 +534,22 @@ function renderCases(){
 
     const date = document.createElement('p');
     date.className = 'muted';
-    date.textContent = 'Submitted: ' + formatDate(item.created_at);
+    date.textContent =
+      'Submitted: ' + formatDate(item.created_at);
 
     const button = document.createElement('button');
     button.textContent = 'View Case';
-    button.addEventListener('click',() => openCase(item.id));
+
+    button.addEventListener('click',() => {
+      openCase(item.id);
+    });
 
     card.append(top,date,button);
+
     list.appendChild(card);
+
   });
 }
-
 
 async function openCase(id){
 
@@ -452,6 +561,8 @@ async function openCase(id){
 
   selectedCase = item;
 
+  const requestId = ++attachmentRequestId;
+
   setDetail('detailCode',item.case_code);
   setDetail('detailTitle',item.title);
   setDetail('detailCategory',item.category);
@@ -461,110 +572,162 @@ async function openCase(id){
   setDetail('detailDate',formatDate(item.created_at));
 
   $('detailPanel').classList.remove('hidden');
-  $('attachmentList').textContent = 'Loading attachments...';
 
-  $('detailPanel').scrollIntoView({
-    behavior:'smooth',
-    block:'start'
-  });
-
-  const { data, error } = await db.functions.invoke(
-    'get-case-files',
-    { body: { case_id: item.id } }
-  );
-
-  if(error || !data || !data.success){
-    $('attachmentList').textContent =
-      data?.error || error?.message || 'Could not load attachments.';
-    return;
-  }
-
-  const files = data.files || [];
   const container = $('attachmentList');
-  container.replaceChildren();
 
-  if(files.length === 0){
-    container.textContent = 'No attachments found.';
-    return;
-  }
-
-  files.forEach(file => {
-    const wrapper = document.createElement('div');
-    wrapper.style.marginBottom = '14px';
-
-    const name = document.createElement('p');
-    name.textContent = file.file_name;
-
-    const type = String(file.file_type || '').toLowerCase();
-
-if(type.startsWith('image/')){
-  const img = document.createElement('img');
-  img.src = file.signed_url;
-  img.alt = file.file_name;
-  img.style.display = 'block';
-  img.style.maxWidth = '100%';
-  img.style.maxHeight = '350px';
-  img.style.objectFit = 'contain';
-  img.style.margin = '10px 0';
-  img.style.borderRadius = '8px';
-  wrapper.appendChild(img);
-}
-
-const link = document.createElement('a');
-link.href = file.signed_url;
-link.target = '_blank';
-link.rel = 'noopener noreferrer';
-link.textContent = 'View / Download';
-
-wrapper.append(name,link);
-    container.appendChild(wrapper);
-  });
-}
-
-  selectedCase = item;
-
-  setDetail('detailCode',item.case_code);
-  setDetail('detailTitle',item.title);
-  setDetail('detailCategory',item.category);
-  setDetail('detailStatus',item.status);
-  setDetail('detailDescription',item.description);
-  setDetail('detailSummary',item.public_summary);
-  setDetail('detailDate',formatDate(item.created_at));
-
-  $('detailPanel').classList.remove('hidden');
+  container.textContent = 'Loading attachments...';
 
   $('detailPanel').scrollIntoView({
     behavior:'smooth',
     block:'start'
   });
+
+  try{
+
+    const {data,error} = await db.functions.invoke(
+      'get-case-files',
+      { body: { case_id: item.id } }
+    );
+
+    if(requestId !== attachmentRequestId) return;
+
+    if(error || !data || !data.success){
+
+      container.textContent =
+        data?.error ||
+        error?.message ||
+        'Could not load attachments.';
+
+      return;
+    }
+
+    const files = data.files || [];
+
+    container.replaceChildren();
+
+    if(files.length === 0){
+      container.textContent = 'No attachments found.';
+      return;
+    }
+
+    files.forEach(file => {
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'attachment-item';
+
+      const name = document.createElement('p');
+      name.className = 'attachment-name';
+      name.textContent = file.file_name || 'Unnamed file';
+
+      wrapper.appendChild(name);
+
+      const type = String(file.file_type || '').toLowerCase();
+      const url = file.signed_url;
+
+      if(url && type.startsWith('image/')){
+
+        const img = document.createElement('img');
+
+        img.src = url;
+        img.alt = file.file_name || 'Case attachment';
+        img.className = 'attachment-preview';
+
+        wrapper.appendChild(img);
+
+      }else if(url && type.startsWith('video/')){
+
+        const video = document.createElement('video');
+
+        video.src = url;
+        video.controls = true;
+        video.preload = 'metadata';
+        video.className = 'attachment-preview';
+
+        wrapper.appendChild(video);
+
+      }
+
+      if(url){
+
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'View / Download';
+        link.className = 'attachment-link';
+
+        wrapper.appendChild(link);
+
+      }else{
+
+        const warning = document.createElement('p');
+
+        warning.className = 'muted';
+        warning.textContent = 'File link unavailable.';
+
+        wrapper.appendChild(warning);
+
+      }
+
+      container.appendChild(wrapper);
+
+    });
+
+  }catch(error){
+
+    if(requestId !== attachmentRequestId) return;
+
+    container.textContent =
+      'Attachment loading failed: ' + error.message;
+
+  }
 }
 
 $('searchInput').addEventListener('input',renderCases);
+
 $('statusFilter').addEventListener('change',renderCases);
 
 $('refreshBtn').addEventListener('click',async () => {
+
   $('refreshBtn').disabled = true;
-  await loadCases();
-  $('refreshBtn').disabled = false;
+
+  try{
+    await loadCases();
+  }finally{
+    $('refreshBtn').disabled = false;
+  }
+
 });
 
 $('closeBtn').addEventListener('click',() => {
+
+  attachmentRequestId++;
+
   selectedCase = null;
+
   $('detailPanel').classList.add('hidden');
+
 });
 
 $('logoutBtn').addEventListener('click',async () => {
+
   await db.auth.signOut();
+
   location.replace('member.html');
+
 });
 
 db.auth.onAuthStateChange((event,session) => {
+
   if(event === 'SIGNED_OUT'){
     location.replace('member.html');
   }
+
 });
 
 initialize();
 </script>
+
 </body>
 </html>
