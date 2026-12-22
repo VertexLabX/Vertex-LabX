@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Game Zone | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0b0b0c;--panel:#151517;--line:#303034;
+  --text:#f5f5f5;--muted:#99999f;--accent:#55d69e;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.container{max-width:1050px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:20px}
+h1{font-size:25px;margin:0}
+h2{font-size:21px}
+p{line-height:1.6}
+.muted{color:var(--muted);font-size:13px}
+a,button{display:inline-block;background:#202023;color:white;border:1px solid #45454b;border-radius:7px;padding:11px 15px;text-decoration:none;font:inherit;cursor:pointer}
+a:hover,button:hover{background:#343438}
+.hero{padding:55px 20px;text-align:center;border:1px solid var(--line);border-radius:14px;margin-top:25px;background:linear-gradient(145deg,#19191d,#101012)}
+.hero h2{font-size:30px;margin:0 0 12px}
+.section{margin-top:35px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:15px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card h3{margin:0 0 10px;font-size:19px}
+.tag{display:inline-block;border:1px solid #555;border-radius:20px;padding:5px 10px;font-size:11px;color:#ddd;margin-bottom:12px}
+.card img{width:100%;max-height:190px;object-fit:cover;border-radius:8px;margin-bottom:14px}
+.empty{text-align:center;padding:35px;color:var(--muted);border:1px dashed #45454b;border-radius:10px}
+#message{margin-top:15px}
+footer{text-align:center;color:#666;font-size:12px;padding:35px}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Veritas in Vertex · Game Zone</p>
+  </div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="member.html">Member Login</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <p class="muted">VERTEX LABX PRESENTS</p>
+  <h2>GAME ZONE</h2>
+  <p class="muted">A new challenge. A new experience.</p>
+  <a href="member.html">Enter Member Portal</a>
+</section>
+
+<section class="section">
+  <h2>Public Events</h2>
+  <p class="muted">
+    Explore the latest announcements from Vertex LabX.
+    Full game details are available to authorized members.
+  </p>
+  <div id="message" class="muted">Loading events...</div>
+  <div id="events" class="grid"></div>
+</section>
+
+<section class="section">
+  <div class="card">
+    <h2>Member Community</h2>
+    <p class="muted">
+      The community space is reserved for registered members.
+      Join discussions, participate in polls and stay updated.
+    </p>
+    <a href="member.html">Member Login</a>
+  </div>
+</section>
+</div>
+
+<footer>VERTEX LABX · VERITAS IN VERTEX</footer>
+
+<script>
+const SUPABASE_URL='https://xnwnzhhtziejtnxtvfay.supabase.co';
+const SUPABASE_KEY='sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const events=document.getElementById('events');
+const message=document.getElementById('message');
+
+function makeCard(item){
+  const card=document.createElement('article');
+  card.className='card';
+
+  if(item.cover_image_url){
+    const img=document.createElement('img');
+    img.src=item.cover_image_url;
+    img.alt='Game event cover';
+    img.loading='lazy';
+    card.appendChild(img);
+  }
+
+  const tag=document.createElement('span');
+  tag.className='tag';
+  tag.textContent=item.status.replaceAll('_',' ').toUpperCase();
+
+  const title=document.createElement('h3');
+  title.textContent=item.game_name;
+
+  const tagline=document.createElement('p');
+  tagline.className='muted';
+  tagline.textContent=item.tagline || 'A new challenge awaits.';
+
+  const date=document.createElement('p');
+  date.className='muted';
+  date.textContent=item.starts_at
+    ? 'Scheduled: '+new Date(item.starts_at).toLocaleString()
+    : 'Schedule will be announced.';
+
+  const link=document.createElement('a');
+  link.href='member.html';
+  link.textContent='Member Access';
+
+  card.append(tag,title,tagline,date,link);
+  return card;
+}
+
+async function loadEvents(){
+  message.textContent='Loading events...';
+  events.replaceChildren();
+
+  try{
+    const {data,error}=await db
+      .from('vlx_public_game_events')
+      .select('id,game_name,tagline,cover_image_url,status,starts_at,created_at')
+      .order('created_at',{ascending:false});
+
+    if(error) throw error;
+
+    if(!data || data.length===0){
+      message.textContent='No public game events at the moment.';
+      return;
+    }
+
+    data.forEach(item=>events.appendChild(makeCard(item)));
+    message.textContent=data.length+' public event(s).';
+
+  }catch(error){
+    message.textContent='Could not load events: '+error.message;
+  }
+}
+
+loadEvents();
+</script>
+</body>
+</html>
