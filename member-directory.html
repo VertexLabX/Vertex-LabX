@@ -1,0 +1,336 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Member Directory | Vertex LabX</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--bg:#0b0b0c;
+--panel:#151517;
+--panel2:#1c1c1f;
+--line:#303034;
+--text:#f5f5f5;
+--muted:#99999f;
+--accent:#c6b5ff;
+}
+*{box-sizing:border-box}
+body{
+margin:0;
+background:var(--bg);
+color:var(--text);
+font-family:Arial,sans-serif;
+min-height:100vh;
+}
+header{
+min-height:68px;
+border-bottom:1px solid var(--line);
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+padding:12px 6%;
+flex-wrap:wrap;
+}
+.logo{font-size:19px;font-weight:800;letter-spacing:1px}
+.logo span{color:var(--muted);font-weight:400}
+.container{width:min(900px,90%);margin:40px auto}
+.panel{
+background:var(--panel);
+border:1px solid var(--line);
+border-radius:14px;
+padding:24px;
+margin-bottom:18px;
+}
+h1{font-size:26px;margin:0 0 10px}
+p{color:var(--muted);line-height:1.6}
+button,.btn{
+background:var(--panel2);
+border:1px solid var(--line);
+color:white;
+padding:11px 16px;
+border-radius:8px;
+cursor:pointer;
+font:inherit;
+text-decoration:none;
+}
+button:hover,.btn:hover{border-color:#888}
+button:disabled{opacity:.5;cursor:not-allowed}
+input{
+width:100%;
+padding:14px;
+background:var(--panel2);
+border:1px solid #45454b;
+border-radius:8px;
+color:white;
+font:inherit;
+margin:18px 0;
+}
+input:focus{outline:1px solid var(--accent)}
+.stats{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:12px;
+flex-wrap:wrap;
+}
+.stat{
+background:var(--panel2);
+border:1px solid var(--line);
+padding:15px 20px;
+border-radius:9px;
+}
+.stat strong{font-size:23px;display:block;margin-top:6px}
+.stat small{color:var(--muted)}
+.member{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:12px;
+padding:17px;
+margin-top:10px;
+background:#111113;
+border:1px solid var(--line);
+border-radius:9px;
+}
+.member-name{font-weight:bold;overflow-wrap:anywhere}
+.member-code{
+color:var(--muted);
+font-size:13px;
+margin-top:6px;
+}
+.member-number{
+color:var(--accent);
+font-size:12px;
+}
+#message{
+color:var(--muted);
+font-size:13px;
+min-height:20px;
+overflow-wrap:anywhere;
+}
+.empty{
+text-align:center;
+padding:35px 10px;
+color:var(--muted);
+}
+.footer{
+text-align:center;
+color:#666;
+font-size:12px;
+padding:25px;
+}
+@media(max-width:600px){
+header{padding:12px 5%}
+.panel{padding:18px}
+h1{font-size:23px}
+.member{align-items:flex-start}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">VERTEX <span>LABX</span></div>
+<a class="btn" href="member.html">Dashboard</a>
+</header>
+
+<main class="container">
+
+<section class="panel">
+<h1>Member Directory</h1>
+<p>
+Explore the active members of Vertex LabX.
+Connect with the community.
+</p>
+
+<div class="stats">
+<div class="stat">
+<small>Active Members</small>
+<strong id="totalCount">0</strong>
+</div>
+<button id="refreshBtn">Refresh</button>
+</div>
+
+<input
+id="searchInput"
+type="search"
+placeholder="Search by member name or code..."
+autocomplete="off"
+>
+
+<p id="message">Checking membership...</p>
+
+<div id="memberList"></div>
+</section>
+
+</main>
+
+<div class="footer">
+VERTEX LABX · VERITAS IN VERTEX
+</div>
+
+<script>
+const SUPABASE_URL =
+"https://xnwnzhhtziejtnxtvfay.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let members = [];
+let busy = false;
+
+function setMessage(text){
+$("message").textContent = text;
+}
+
+function renderMembers(){
+
+const search = $("searchInput")
+.value.trim().toLowerCase();
+
+const filtered = members.filter(member => {
+
+const name = String(member.display_name || "")
+.toLowerCase();
+
+const code = String(member.member_code || "")
+.toLowerCase();
+
+return name.includes(search) || code.includes(search);
+});
+
+$("memberList").replaceChildren();
+
+$("totalCount").textContent = members.length;
+
+setMessage(
+filtered.length + " of " +
+members.length + " active members displayed."
+);
+
+if(!filtered.length){
+
+const empty = document.createElement("div");
+empty.className = "empty";
+empty.textContent = members.length
+? "No matching members found."
+: "No active members found.";
+
+$("memberList").appendChild(empty);
+return;
+}
+
+filtered.forEach((member,index)=>{
+
+const card = document.createElement("div");
+card.className = "member";
+
+const identity = document.createElement("div");
+
+const name = document.createElement("div");
+name.className = "member-name";
+name.textContent = member.display_name || "Unnamed Member";
+
+const code = document.createElement("div");
+code.className = "member-code";
+code.textContent =
+"Member Code: " + (member.member_code || "Not assigned");
+
+identity.append(name,code);
+
+const number = document.createElement("div");
+number.className = "member-number";
+number.textContent = "#" + (index+1);
+
+card.append(identity,number);
+$("memberList").appendChild(card);
+
+});
+
+}
+
+async function loadDirectory(){
+
+if(busy)return;
+
+busy = true;
+$("refreshBtn").disabled = true;
+
+setMessage("Loading member directory...");
+$("memberList").replaceChildren();
+
+try{
+
+const {data:sessionData,error:sessionError} =
+await db.auth.getSession();
+
+if(sessionError)throw sessionError;
+
+const user = sessionData.session?.user;
+
+if(!user){
+location.href = "member.html";
+return;
+}
+
+const {data,error} = await db.rpc(
+"vlx_get_member_directory"
+);
+
+if(error)throw error;
+
+members = (data || []).map(member=>({
+display_name:member.display_name,
+member_code:member.member_code
+}));
+
+renderMembers();
+
+}catch(error){
+
+console.error(error);
+
+members = [];
+$("totalCount").textContent = "0";
+
+setMessage("Unable to load directory: " + error.message);
+
+const errorBox = document.createElement("div");
+errorBox.className = "empty";
+errorBox.textContent =
+"Please refresh or contact the administrator.";
+
+$("memberList").replaceChildren(errorBox);
+
+}finally{
+
+busy = false;
+$("refreshBtn").disabled = false;
+
+}
+
+}
+
+$("searchInput").addEventListener("input",renderMembers);
+
+$("refreshBtn").addEventListener("click",loadDirectory);
+
+loadDirectory();
+</script>
+
+</body>
+</html>
