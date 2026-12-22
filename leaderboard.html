@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Leaderboard | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b0b0c;--panel:#151517;--border:#29292d;--text:#f5f5f5;--muted:#999}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:22px 6%;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:900;letter-spacing:2px}
+a{color:inherit;text-decoration:none}
+main{max-width:850px;margin:35px auto;padding:0 18px}
+h1{font-size:30px;margin-bottom:8px}
+.sub{color:var(--muted);font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-top:24px}
+.top{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.top-card{background:#19191c;border:1px solid var(--border);border-radius:12px;padding:20px 10px;text-align:center}
+.medal{font-size:27px}
+.top-name{font-weight:bold;margin:12px 0 6px;overflow-wrap:anywhere}
+.points{font-size:22px;font-weight:800}
+.rank-row{display:flex;align-items:center;gap:14px;padding:16px 5px;border-bottom:1px solid var(--border)}
+.rank-row:last-child{border-bottom:0}
+.rank{width:35px;color:var(--muted);font-weight:bold}
+.name{flex:1;font-weight:600;overflow-wrap:anywhere}
+.score{font-weight:bold;font-variant-numeric:tabular-nums}
+.me{color:#fff;background:#222228;border-radius:8px;padding:3px 7px;font-size:11px;margin-left:7px}
+#message{color:var(--muted);padding:18px 0}
+button{background:#f5f5f5;color:#111;border:0;padding:10px 16px;border-radius:7px;font-weight:bold;cursor:pointer}
+@media(max-width:500px){.top{gap:7px}.top-card{padding:15px 5px}.points{font-size:18px}.top-name{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html">VERTEX LABX</a>
+  <a href="member.html">← Dashboard</a>
+</header>
+
+<main>
+  <h1>Leaderboard</h1>
+  <div class="sub">The ranking of Vertex LabX members</div>
+
+  <section class="top" id="topThree"></section>
+
+  <section class="panel">
+    <h3>Overall Rankings</h3>
+    <div id="message">Loading leaderboard...</div>
+    <div id="rankings"></div>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null;
+
+async function initialize(){
+  const {data:{session}}=await client.auth.getSession();
+
+  if(!session){
+    location.href="member.html";
+    return;
+  }
+
+  currentUser=session.user;
+
+  const {data:profile,error}=await client
+    .from("profiles")
+    .select("role")
+    .eq("id",currentUser.id)
+    .maybeSingle();
+
+  if(error){
+    document.getElementById("message").textContent=error.message;
+    return;
+  }
+
+  const role=String(profile?.role||"").trim().toLowerCase();
+
+  if(!["member","admin","owner"].includes(role)){
+    document.getElementById("message").textContent="Member access required.";
+    return;
+  }
+
+  await loadLeaderboard();
+  setInterval(loadLeaderboard,15000);
+}
+
+async function loadLeaderboard(){
+  const message=document.getElementById("message");
+  const rankings=document.getElementById("rankings");
+  const top=document.getElementById("topThree");
+
+  message.textContent="Updating...";
+  
+  const {data:participants,error}=await client
+    .from("vlx_game_participants")
+    .select("user_id,score");
+
+  if(error){
+    message.textContent="Could not load scores: "+error.message;
+    return;
+  }
+
+  const totals={};
+
+  (participants||[]).forEach(item=>{
+    const id=item.user_id;
+    if(!id)return;
+    totals[id]=(totals[id]||0)+Number(item.score||0);
+  });
+
+  const userIds=Object.keys(totals);
+
+  if(!userIds.length){
+    message.textContent="No scores available yet.";
+    rankings.innerHTML="";
+    top.innerHTML="";
+    return;
+  }
+
+  const {data:profiles,error:profileError}=await client
+    .from("profiles")
+    .select("id,display_name")
+    .in("id",userIds);
+
+  if(profileError){
+    message.textContent="Could not load member names: "+profileError.message;
+    return;
+  }
+
+  const names={};
+  (profiles||[]).forEach(p=>{
+    names[p.id]=p.display_name||"Vertex Member";
+  });
+
+  const list=userIds.map(id=>({
+    id,
+    name:names[id]||"Vertex Member",
+    score:totals[id]
+  }));
+
+  list.sort((a,b)=>b.score-a.score);
+
+  top.innerHTML="";
+  const medals=["🥇","🥈","🥉"];
+
+  list.slice(0,3).forEach((item,index)=>{
+    top.innerHTML+=`
+      <div class="top-card">
+        <div class="medal">${medals[index]}</div>
+        <div class="top-name">${escapeHTML(item.name)}</div>
+        <div class="points">${formatScore(item.score)}</div>
+        <div class="sub">POINTS</div>
+      </div>`;
+  });
+
+  rankings.innerHTML=list.map((item,index)=>`
+    <div class="rank-row">
+      <div class="rank">#${index+1}</div>
+      <div class="name">
+        ${escapeHTML(item.name)}
+        ${item.id===currentUser.id?'<span class="me">YOU</span>':""}
+      </div>
+      <div class="score">${formatScore(item.score)} pts</div>
+    </div>
+  `).join("");
+
+  const myIndex=list.findIndex(x=>x.id===currentUser.id);
+
+  message.textContent=myIndex>=0
+    ?`Your current position: #${myIndex+1} · ${formatScore(list[myIndex].score)} points`
+    :"You don't have any recorded scores yet.";
+}
+
+function formatScore(value){
+  return Number(value).toLocaleString("en-US",{maximumFractionDigits:2});
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[char]));
+}
+
+initialize();
+</script>
+</body>
+</html>
