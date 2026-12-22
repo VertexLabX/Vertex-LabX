@@ -19,236 +19,110 @@
   --danger:#ff7777;
   --accent:#c6b5ff;
 }
-* { box-sizing:border-box; }
-
-body {
-  margin:0;
-  padding:20px;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
+*{box-sizing:border-box}
+body{
+  margin:0;padding:20px;background:var(--bg);
+  color:var(--text);font-family:Arial,sans-serif
 }
-
-.container {
-  max-width:1100px;
-  margin:auto;
+.container{max-width:1100px;margin:auto}
+header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:20px
 }
-
-header {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  border-bottom:1px solid var(--line);
-  padding-bottom:20px;
+h1{font-size:24px}
+h2{font-size:20px}
+h3{font-size:17px}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:18px;margin-top:22px
 }
-
-h1 { font-size:24px; }
-h2 { font-size:20px; }
-h3 { font-size:17px; }
-
-.panel {
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:18px;
-  margin-top:22px;
+button,input,select{font:inherit}
+input,select{
+  width:100%;padding:12px;background:var(--panel2);
+  color:white;border:1px solid #45454b;border-radius:7px
 }
-
-button, input, select {
-  font:inherit;
+button{
+  padding:10px 14px;background:var(--panel2);color:white;
+  border:1px solid #45454b;border-radius:7px;cursor:pointer
 }
-
-input, select {
-  width:100%;
-  padding:12px;
-  background:var(--panel2);
-  color:white;
-  border:1px solid #45454b;
-  border-radius:7px;
+button:hover:not(:disabled){border-color:#888}
+button:disabled{opacity:.5;cursor:not-allowed}
+.muted{color:var(--muted);font-size:13px}
+#message{min-height:20px;overflow-wrap:anywhere}
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:12px;margin:18px 0
 }
-
-button {
-  padding:10px 14px;
-  background:var(--panel2);
-  color:white;
-  border:1px solid #45454b;
-  border-radius:7px;
-  cursor:pointer;
+.stat{
+  background:var(--panel2);border:1px solid var(--line);
+  border-radius:8px;padding:15px
 }
-
-button:hover:not(:disabled) {
-  border-color:#888;
+.stat-label{color:var(--muted);font-size:13px}
+.stat-number{
+  display:block;font-size:25px;font-weight:bold;margin-top:8px
 }
-
-button:disabled {
-  opacity:.5;
-  cursor:not-allowed;
+.filters{
+  display:grid;grid-template-columns:2fr 1fr 1fr;
+  gap:10px;margin:16px 0
 }
-
-.muted {
-  color:var(--muted);
-  font-size:13px;
+.member{
+  border:1px solid var(--line);border-radius:8px;
+  padding:16px;margin-top:12px;background:#111113
 }
-
-#message {
-  min-height:20px;
-  overflow-wrap:anywhere;
+.member-top{
+  display:flex;justify-content:space-between;
+  align-items:flex-start;gap:12px;flex-wrap:wrap
 }
-
-.stats {
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:12px;
-  margin:18px 0;
+.member h3{margin:0 0 8px}
+.tag{
+  display:inline-block;border:1px solid #555;
+  border-radius:20px;padding:4px 10px;
+  font-size:12px;margin:3px
 }
-
-.stat {
-  background:var(--panel2);
-  border:1px solid var(--line);
-  border-radius:8px;
-  padding:15px;
+.tag.active{color:var(--success);border-color:#38744f}
+.tag.inactive{color:var(--danger);border-color:#754040}
+.member-info{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:9px 18px;margin-top:15px
 }
-
-.stat-label {
-  color:var(--muted);
-  font-size:13px;
+.info-item{
+  font-size:13px;color:var(--muted);overflow-wrap:anywhere
 }
-
-.stat-number {
-  display:block;
-  font-size:25px;
-  font-weight:bold;
-  margin-top:8px;
+.info-item strong{color:var(--text);font-weight:normal}
+.shared{
+  margin-top:12px;padding:9px 11px;background:#24202e;
+  border:1px solid #51436b;border-radius:7px;
+  color:var(--accent);font-size:13px
 }
-
-.filters {
-  display:grid;
-  grid-template-columns:2fr 1fr 1fr;
-  gap:10px;
-  margin:16px 0;
+.role-controls{
+  display:flex;gap:10px;margin-top:15px;flex-wrap:wrap
 }
-
-.member {
-  border:1px solid var(--line);
-  border-radius:8px;
-  padding:16px;
-  margin-top:12px;
-  background:#111113;
+.role-controls select{flex:1;min-width:140px}
+.action-button{min-width:125px}
+.danger-button{border-color:#754040;color:#ff9999}
+.success-button{border-color:#38744f;color:#8de0aa}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.details{
+  margin-top:14px;border-top:1px solid var(--line);padding-top:12px
 }
-
-.member-top {
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:12px;
-  flex-wrap:wrap;
+.details summary{
+  cursor:pointer;color:#c6b5ff;font-size:13px
 }
-
-.member h3 {
-  margin:0 0 8px;
+.details-content{
+  display:grid;gap:9px;margin-top:12px
 }
-
-.tag {
-  display:inline-block;
-  border:1px solid #555;
-  border-radius:20px;
-  padding:4px 10px;
-  font-size:12px;
-  margin-top:5px;
+code{
+  color:#d5c9ff;overflow-wrap:anywhere;white-space:normal
 }
-
-.tag.active {
-  color:var(--success);
-  border-color:#38744f;
+@media(max-width:700px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .filters{grid-template-columns:1fr}
 }
-
-.tag.inactive {
-  color:var(--danger);
-  border-color:#754040;
-}
-
-.member-info {
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:8px 18px;
-  margin-top:15px;
-}
-
-.info-item {
-  font-size:13px;
-  color:var(--muted);
-  overflow-wrap:anywhere;
-}
-
-.info-item strong {
-  color:var(--text);
-  font-weight:normal;
-}
-
-.shared {
-  margin-top:12px;
-  padding:9px 11px;
-  background:#24202e;
-  border:1px solid #51436b;
-  border-radius:7px;
-  color:var(--accent);
-  font-size:13px;
-}
-
-.role-controls {
-  display:flex;
-  gap:10px;
-  margin-top:15px;
-  flex-wrap:wrap;
-}
-
-.role-controls select {
-  flex:1;
-  min-width:140px;
-}
-
-.action-button {
-  min-width:125px;
-}
-
-.danger-button {
-  border-color:#754040;
-  color:#ff9999;
-}
-
-.success-button {
-  border-color:#38744f;
-  color:#8de0aa;
-}
-
-.empty {
-  text-align:center;
-  padding:30px 10px;
-  color:var(--muted);
-}
-
-@media(max-width:700px) {
-  .stats {
-    grid-template-columns:repeat(2,1fr);
-  }
-
-  .filters {
-    grid-template-columns:1fr;
-  }
-}
-
-@media(max-width:450px) {
-  body { padding:12px; }
-
-  .member-info {
-    grid-template-columns:1fr;
-  }
-
-  .role-controls button {
-    width:100%;
-  }
+@media(max-width:450px){
+  body{padding:12px}
+  .member-info{grid-template-columns:1fr}
+  .role-controls button{width:100%}
 }
 </style>
 </head>
@@ -261,7 +135,6 @@ button:disabled {
     <h1>VERTEX LABX</h1>
     <p class="muted">Member Management</p>
   </div>
-
   <div>
     <button id="refreshBtn">Refresh</button>
     <button id="logoutBtn">Logout</button>
@@ -269,40 +142,31 @@ button:disabled {
 </header>
 
 <section class="panel">
-
   <h2>Member Management</h2>
   <p id="message" class="muted">Checking authorization...</p>
 
   <div class="stats">
-
     <div class="stat">
       <span class="stat-label">Total Profiles</span>
       <strong class="stat-number" id="totalCount">0</strong>
     </div>
-
     <div class="stat">
       <span class="stat-label">Active Profiles</span>
       <strong class="stat-number" id="activeCount">0</strong>
     </div>
-
     <div class="stat">
       <span class="stat-label">Inactive Profiles</span>
       <strong class="stat-number" id="inactiveCount">0</strong>
     </div>
-
     <div class="stat">
       <span class="stat-label">Auth Accounts</span>
       <strong class="stat-number" id="accountCount">0</strong>
     </div>
-
   </div>
 
   <div class="filters">
-
-    <input
-      id="searchInput"
-      placeholder="Search name, member code or role..."
-    >
+    <input id="searchInput"
+      placeholder="Search name, code, application ID or role...">
 
     <select id="statusFilter">
       <option value="all">All Statuses</option>
@@ -316,11 +180,9 @@ button:disabled {
       <option value="admin">Admin</option>
       <option value="owner">Owner</option>
     </select>
-
   </div>
 
   <div id="memberList"></div>
-
 </section>
 </div>
 
@@ -333,87 +195,120 @@ const SUPABASE_URL =
 const SUPABASE_PUBLISHABLE_KEY =
 'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
 
-const vertexSupabase = window.supabase.createClient(
+const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
 
-const message = document.getElementById('message');
-const memberList = document.getElementById('memberList');
+const $ = id => document.getElementById(id);
+
+const message = $('message');
+const memberList = $('memberList');
 
 let members = [];
 let currentUserId = null;
 let currentRole = null;
-let panelBusy = false;
+let loading = false;
 
+function setMessage(text) {
+  message.textContent = text;
+}
+
+function addInfo(parent, label, value) {
+  const item = document.createElement('div');
+  item.className = 'info-item';
+
+  const strong = document.createElement('strong');
+  strong.textContent = value ?? 'Not available';
+
+  item.append(document.createTextNode(label + ': '), strong);
+  parent.appendChild(item);
+}
+
+function formatDate(value) {
+  if (!value) return 'Unknown';
+
+  const date = new Date(value);
+
+  return isNaN(date.getTime())
+    ? 'Unknown'
+    : date.toLocaleString();
+}
 
 // AUTHORIZATION
 
 async function verifyAdmin() {
-  const { data: { session }, error } =
-    await vertexSupabase.auth.getSession();
+  const { data, error } = await db.auth.getSession();
 
-  if (error || !session) {
+  if (error || !data.session) {
     location.href = 'admin.html';
     return false;
   }
 
-  currentUserId = session.user.id;
+  currentUserId = data.session.user.id;
 
-  const { data: profile, error: profileError } =
-    await vertexSupabase
-      .from('profiles')
-      .select('role')
-      .eq('id', currentUserId)
-      .single();
+  const { data: profile, error: profileError } = await db
+    .from('profiles')
+    .select('role')
+    .eq('id', currentUserId)
+    .maybeSingle();
 
-  if (
-    profileError ||
-    !profile ||
-    !['owner', 'admin'].includes(profile.role)
-  ) {
-    await vertexSupabase.auth.signOut();
-    message.textContent = 'Access denied.';
+  if (profileError || !profile) {
+    setMessage('Unable to verify account permissions.');
     return false;
   }
 
-  currentRole = profile.role;
+  currentRole = String(profile.role || '').toLowerCase();
+
+  if (!['owner', 'admin'].includes(currentRole)) {
+    setMessage('Access denied.');
+    return false;
+  }
+
   return true;
 }
-
 
 // LOAD MEMBERS
 
 async function loadMembers() {
-  message.textContent = 'Loading members...';
-  memberList.innerHTML = '';
+  setMessage('Loading members...');
+  memberList.replaceChildren();
 
-  const { data, error } = await vertexSupabase
+  const { data, error } = await db
     .from('member_profiles')
-    .select(
-      'id, auth_user_id, member_code, display_name, is_active, created_at'
-    )
-    .order('created_at', { ascending:false });
+    .select(`
+      id,
+      auth_user_id,
+      application_id,
+      member_code,
+      display_name,
+      is_active,
+      created_at
+    `)
+    .order('created_at', { ascending: false });
 
   if (error) {
-    message.textContent =
-      'Member loading failed: ' + error.message;
+    setMessage('Member loading failed: ' + error.message);
     return;
   }
 
-  const { data: accounts, error: accountError } =
-    await vertexSupabase
-      .from('profiles')
-      .select('id, role, is_public');
+  const { data: accounts, error: accountError } = await db
+    .from('profiles')
+    .select('id, role, is_public');
 
   if (accountError) {
-    message.textContent =
-      'Account loading failed: ' + accountError.message;
+    setMessage('Account loading failed: ' + accountError.message);
     return;
   }
 
   const accountMap = new Map(
-    (accounts || []).map(account => [account.id, account])
+    (accounts || []).map(account => [
+      account.id,
+      {
+        ...account,
+        role: String(account.role || 'member').toLowerCase()
+      }
+    ])
   );
 
   members = (data || []).map(member => {
@@ -422,7 +317,7 @@ async function loadMembers() {
     return {
       ...member,
       account_role: account?.role || 'member',
-      is_public: account?.is_public || false
+      is_public: account?.is_public === true
     };
   });
 
@@ -430,35 +325,27 @@ async function loadMembers() {
   renderMembers();
 }
 
-
 // STATISTICS
 
 function updateStatistics() {
-  document.getElementById('totalCount').textContent =
-    members.length;
+  $('totalCount').textContent = members.length;
 
-  document.getElementById('activeCount').textContent =
-    members.filter(m => m.is_active).length;
+  $('activeCount').textContent =
+    members.filter(m => m.is_active === true).length;
 
-  document.getElementById('inactiveCount').textContent =
-    members.filter(m => !m.is_active).length;
+  $('inactiveCount').textContent =
+    members.filter(m => m.is_active !== true).length;
 
-  document.getElementById('accountCount').textContent =
+  $('accountCount').textContent =
     new Set(members.map(m => m.auth_user_id)).size;
 }
-
 
 // RENDER MEMBERS
 
 function renderMembers() {
-  const search = document.getElementById('searchInput')
-    .value.trim().toLowerCase();
-
-  const statusFilter =
-    document.getElementById('statusFilter').value;
-
-  const roleFilter =
-    document.getElementById('roleFilter').value;
+  const search = $('searchInput').value.trim().toLowerCase();
+  const statusFilter = $('statusFilter').value;
+  const roleFilter = $('roleFilter').value;
 
   const accountCounts = {};
 
@@ -468,15 +355,22 @@ function renderMembers() {
   });
 
   const filtered = members.filter(member => {
-    const matchesSearch =
-      String(member.display_name || '').toLowerCase().includes(search) ||
-      String(member.member_code || '').toLowerCase().includes(search) ||
-      String(member.account_role || '').toLowerCase().includes(search);
+    const searchFields = [
+      member.display_name,
+      member.member_code,
+      member.application_id,
+      member.account_role,
+      member.auth_user_id
+    ];
+
+    const matchesSearch = searchFields.some(value =>
+      String(value || '').toLowerCase().includes(search)
+    );
 
     const matchesStatus =
       statusFilter === 'all' ||
-      (statusFilter === 'active' && member.is_active) ||
-      (statusFilter === 'inactive' && !member.is_active);
+      (statusFilter === 'active' && member.is_active === true) ||
+      (statusFilter === 'inactive' && member.is_active !== true);
 
     const matchesRole =
       roleFilter === 'all' ||
@@ -485,15 +379,18 @@ function renderMembers() {
     return matchesSearch && matchesStatus && matchesRole;
   });
 
-  memberList.innerHTML = '';
+  memberList.replaceChildren();
 
-  message.textContent =
+  setMessage(
     filtered.length + ' of ' + members.length +
-    ' member profile(s) displayed.';
+    ' member profile(s) displayed.'
+  );
 
   if (!filtered.length) {
-    memberList.innerHTML =
-      '<div class="empty">No members found.</div>';
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'No members found.';
+    memberList.appendChild(empty);
     return;
   }
 
@@ -501,19 +398,20 @@ function renderMembers() {
     const card = document.createElement('div');
     card.className = 'member';
 
+    // HEADER
+
     const top = document.createElement('div');
     top.className = 'member-top';
 
     const identity = document.createElement('div');
 
     const name = document.createElement('h3');
-    name.textContent =
-      member.display_name || 'Unnamed Member';
+    name.textContent = member.display_name || 'Unnamed Member';
 
     const code = document.createElement('p');
     code.className = 'muted';
-    code.textContent =
-      'Member Code: ' + member.member_code;
+    code.textContent = 'Member Code: ' +
+      (member.member_code || 'Not assigned');
 
     identity.append(name, code);
 
@@ -521,12 +419,11 @@ function renderMembers() {
 
     const role = document.createElement('span');
     role.className = 'tag';
-    role.textContent =
-      String(member.account_role).toUpperCase();
+    role.textContent = member.account_role.toUpperCase();
 
     const status = document.createElement('span');
-    status.className =
-      'tag ' + (member.is_active ? 'active' : 'inactive');
+    status.className = 'tag ' +
+      (member.is_active ? 'active' : 'inactive');
     status.textContent =
       member.is_active ? 'ACTIVE' : 'INACTIVE';
 
@@ -534,40 +431,51 @@ function renderMembers() {
     top.append(identity, badges);
     card.appendChild(top);
 
+    // INFORMATION
+
     const info = document.createElement('div');
     info.className = 'member-info';
 
-    const accountInfo = document.createElement('div');
-    accountInfo.className = 'info-item';
-    accountInfo.innerHTML = 'Account Visibility: ';
+    addInfo(
+      info,
+      'Account Visibility',
+      member.is_public ? 'Public' : 'Private'
+    );
 
-    const visibilityValue = document.createElement('strong');
-    visibilityValue.textContent =
-      member.is_public ? 'Public' : 'Private';
+    addInfo(info, 'Created', formatDate(member.created_at));
 
-    accountInfo.appendChild(visibilityValue);
+    addInfo(
+      info,
+      'Application ID',
+      member.application_id || 'Not available'
+    );
 
-    const createdInfo = document.createElement('div');
-    createdInfo.className = 'info-item';
-    createdInfo.innerHTML = 'Created: ';
+    addInfo(
+      info,
+      'Member Code',
+      member.member_code || 'Not assigned'
+    );
 
-    const createdValue = document.createElement('strong');
-
-    const createdDate = member.created_at
-      ? new Date(member.created_at)
-      : null;
-
-    createdValue.textContent =
-      createdDate && !isNaN(createdDate.getTime())
-        ? createdDate.toLocaleDateString()
-        : 'Unknown';
-
-    createdInfo.appendChild(createdValue);
-
-    info.append(accountInfo, createdInfo);
     card.appendChild(info);
 
-    // SHARED ACCOUNT INFORMATION
+    // ACCOUNT DETAILS
+
+    const details = document.createElement('details');
+    details.className = 'details';
+
+    const summary = document.createElement('summary');
+    summary.textContent = 'View Account & Profile IDs';
+
+    const detailsContent = document.createElement('div');
+    detailsContent.className = 'details-content';
+
+    addInfo(detailsContent, 'Member Profile ID', member.id);
+    addInfo(detailsContent, 'Auth Account ID', member.auth_user_id);
+
+    details.append(summary, detailsContent);
+    card.appendChild(details);
+
+    // SHARED ACCOUNT
 
     if (accountCounts[member.auth_user_id] > 1) {
       const shared = document.createElement('div');
@@ -611,7 +519,7 @@ function renderMembers() {
         const newRole = select.value;
 
         if (newRole === member.account_role) {
-          message.textContent = 'No role change selected.';
+          setMessage('No role change selected.');
           return;
         }
 
@@ -623,26 +531,22 @@ function renderMembers() {
         roleButton.disabled = true;
         roleButton.textContent = 'Updating...';
 
-        const { error } = await vertexSupabase.rpc(
-          'set_member_role',
-          {
+        try {
+          const { error } = await db.rpc('set_member_role', {
             target_user_id: member.auth_user_id,
             new_role: newRole
-          }
-        );
+          });
 
-        if (error) {
-          message.textContent =
-            'Role update failed: ' + error.message;
+          if (error) throw error;
+
+          setMessage('Account role updated successfully.');
+          await loadMembers();
+
+        } catch (error) {
+          setMessage('Role update failed: ' + error.message);
           roleButton.disabled = false;
           roleButton.textContent = 'Update Role';
-          return;
         }
-
-        message.textContent =
-          'Account role updated successfully.';
-
-        await loadMembers();
       });
 
       controls.append(select, roleButton);
@@ -652,79 +556,80 @@ function renderMembers() {
     // PROFILE ACTIVATION / DEACTIVATION
 
     if (['owner', 'admin'].includes(currentRole)) {
-      const statusControls = document.createElement('div');
-      statusControls.className = 'role-controls';
+      const controls = document.createElement('div');
+      controls.className = 'role-controls';
 
       const statusButton = document.createElement('button');
-      statusButton.className =
-        'action-button ' +
-        (member.is_active ? 'danger-button' : 'success-button');
 
-      statusButton.textContent =
-        member.is_active ? 'Deactivate Profile' : 'Activate Profile';
+      function updateStatusButton() {
+        statusButton.className =
+          'action-button ' +
+          (member.is_active ? 'danger-button' : 'success-button');
+
+        statusButton.textContent =
+          member.is_active
+            ? 'Deactivate Profile'
+            : 'Activate Profile';
+      }
+
+      updateStatusButton();
 
       statusButton.addEventListener('click', async () => {
         const nextStatus = !member.is_active;
 
-        const confirmed = confirm(
+        if (!confirm(
           (nextStatus ? 'Activate' : 'Deactivate') +
           ' the profile "' +
           (member.display_name || 'Unnamed Member') +
           '"?'
-        );
-
-        if (!confirmed) return;
+        )) return;
 
         statusButton.disabled = true;
         statusButton.textContent = 'Updating...';
 
-        const { data, error } = await vertexSupabase.rpc(
-          'set_member_profile_status',
-          {
-            p_member_profile_id: member.id,
-            p_is_active: nextStatus
+        try {
+          const { data, error } = await db.rpc(
+            'set_member_profile_status',
+            {
+              p_member_profile_id: member.id,
+              p_is_active: nextStatus
+            }
+          );
+
+          if (error) throw error;
+
+          if (data !== true) {
+            throw new Error('No profile was updated.');
           }
-        );
 
-        if (error) {
-          message.textContent =
-            'Status update failed: ' + error.message;
+          setMessage(
+            'Member profile status updated successfully.'
+          );
+
+          await loadMembers();
+
+        } catch (error) {
+          setMessage('Status update failed: ' + error.message);
           statusButton.disabled = false;
-          statusButton.textContent =
-            member.is_active
-              ? 'Deactivate Profile'
-              : 'Activate Profile';
-          return;
+          updateStatusButton();
         }
-
-        if (data !== true) {
-          message.textContent =
-            'No profile was updated. Please refresh.';
-          statusButton.disabled = false;
-          return;
-        }
-
-        message.textContent =
-          'Member profile status updated successfully.';
-
-        await loadMembers();
       });
 
-      statusControls.appendChild(statusButton);
-      card.appendChild(statusControls);
+      controls.appendChild(statusButton);
+      card.appendChild(controls);
     }
 
     memberList.appendChild(card);
   });
 }
 
-
-// START PANEL
+// MAIN
 
 async function startPanel() {
-  if (panelBusy) return;
+  if (loading) return;
 
-  panelBusy = true;
+  loading = true;
+  $('refreshBtn').disabled = true;
 
   try {
     const authorized = await verifyAdmin();
@@ -734,39 +639,28 @@ async function startPanel() {
     await loadMembers();
 
   } catch (error) {
-    message.textContent =
-      'Unexpected error: ' + error.message;
+    setMessage('Unexpected error: ' + error.message);
   } finally {
-    panelBusy = false;
+    loading = false;
+    $('refreshBtn').disabled = false;
   }
 }
 
+// EVENTS
 
-// EVENT LISTENERS
+$('searchInput').addEventListener('input', renderMembers);
+$('statusFilter').addEventListener('change', renderMembers);
+$('roleFilter').addEventListener('change', renderMembers);
+$('refreshBtn').addEventListener('click', startPanel);
 
-document.getElementById('searchInput')
-  .addEventListener('input', renderMembers);
-
-document.getElementById('statusFilter')
-  .addEventListener('change', renderMembers);
-
-document.getElementById('roleFilter')
-  .addEventListener('change', renderMembers);
-
-document.getElementById('refreshBtn')
-  .addEventListener('click', startPanel);
-
-document.getElementById('logoutBtn')
-  .addEventListener('click', async () => {
-    await vertexSupabase.auth.signOut();
-    location.href = 'admin.html';
-  });
-
+$('logoutBtn').addEventListener('click', async () => {
+  await db.auth.signOut();
+  location.href = 'admin.html';
+});
 
 // INITIALIZE
 
 startPanel();
-
 </script>
 </body>
 </html>
