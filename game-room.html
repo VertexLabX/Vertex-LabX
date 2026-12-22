@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Game Room | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
+  --line:#303034;--text:#f5f5f5;--muted:#99999f;
+  --green:#55d69e;--red:#ff8585;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.container{max-width:950px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+h1{font-size:23px;margin:0}
+h2{font-size:19px}
+h3{font-size:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:17px}
+.detail{background:var(--panel2);border:1px solid var(--line);padding:14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.field{margin-top:15px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.tag{display:inline-block;border:1px solid #555;border-radius:20px;padding:5px 10px;font-size:11px}
+button,a{display:inline-block;background:var(--panel2);color:white;border:1px solid #45454b;border-radius:7px;padding:10px 13px;cursor:pointer;text-decoration:none;font:inherit}
+button:hover,a:hover{background:#343438}
+.error{color:var(--red)}
+.success{color:var(--green)}
+.hidden{display:none!important}
+.cover{width:100%;max-height:300px;object-fit:cover;border-radius:9px;margin-top:15px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+footer{text-align:center;color:#666;font-size:12px;padding:30px}
+@media(max-width:600px){body{padding:11px}.panel{padding:13px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Individual Game Room</p>
+  </div>
+  <div class="actions">
+    <a href="member-game-zone.html">Game Zone</a>
+    <a href="community.html">Community</a>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Room Access</h2>
+  <p class="muted" id="accessStatus">Verifying access...</p>
+</section>
+
+<main id="roomContent" class="hidden">
+
+  <section class="panel">
+    <span class="tag" id="eventStatus">Loading</span>
+    <h2 id="gameName">Game Room</h2>
+    <p class="muted" id="tagline"></p>
+    <img id="cover" class="cover hidden" alt="Game cover">
+    <p class="muted" id="schedule"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Your Participation</h2>
+    <div class="detail" id="participation">Loading...</div>
+    <div class="field">
+      <label class="muted">Your Current Score</label>
+      <div class="detail" id="score">Not available</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Game Rules</h2>
+    <div class="detail" id="rules">Loading...</div>
+  </section>
+
+  <section class="panel">
+    <h2>Scoring System</h2>
+    <div class="detail" id="scoring">Loading...</div>
+  </section>
+
+  <section class="panel">
+    <h2>Game Configuration</h2>
+    <p class="muted">Technical configuration for this event.</p>
+    <div class="detail" id="configuration">Loading...</div>
+  </section>
+
+  <section class="panel">
+    <h2>Game Activity</h2>
+    <p class="muted" id="interfaceDescription"></p>
+    <div class="detail" id="interfaceArea">
+      The game interface has not been activated yet.
+    </div>
+    <p class="muted">
+      The actual playable interface will be connected according to this
+      event's game type and configuration.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Room Information</h2>
+    <div class="detail" id="roomInfo"></div>
+    <div class="actions">
+      <button id="refreshBtn">Refresh Room</button>
+      <a href="member-game-zone.html">Back to Game Zone</a>
+    </div>
+  </section>
+
+</main>
+
+</div>
+
+<footer>VERTEX LABX · VERITAS IN VERTEX</footer>
+
+<script>
+const SUPABASE_URL='https://xnwnzhhtziejtnxtvfay.supabase.co';
+const SUPABASE_KEY='sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const $=id=>document.getElementById(id);
+
+const params=new URLSearchParams(location.search);
+const eventId=params.get('event');
+
+let currentUser=null;
+let currentEvent=null;
+let refreshTimer=null;
+
+function setAccess(text,type=''){
+  $('accessStatus').textContent=text;
+  $('accessStatus').className='muted '+type;
+}
+
+function safeValue(value,fallback='Not provided'){
+  if(value===null||value===undefined||value==='')return fallback;
+  return String(value);
+}
+
+function displayJSON(value){
+  if(value===null||value===undefined)return 'Not configured.';
+  if(typeof value==='string')return value;
+  try{return JSON.stringify(value,null,2);}
+  catch{return 'Configuration unavailable.';}
+}
+
+function formatDate(value){
+  if(!value)return 'Not scheduled';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'Not scheduled':date.toLocaleString();
+}
+
+function setRoomData(event,participant){
+  $('gameName').textContent=event.game_name;
+  $('tagline').textContent=safeValue(event.tagline,'');
+  $('eventStatus').textContent=event.status.replaceAll('_',' ').toUpperCase();
+
+  if(event.cover_image_url){
+    $('cover').src=event.cover_image_url;
+    $('cover').classList.remove('hidden');
+  }else{
+    $('cover').classList.add('hidden');
+  }
+
+  $('schedule').textContent=
+    'Start: '+formatDate(event.starts_at)+
+    ' | End: '+formatDate(event.ends_at);
+
+  $('participation').textContent=participant
+    ?'Registration status: '+participant.status.toUpperCase()
+    :'You are not registered for this event.';
+
+  $('score').textContent=participant
+    ?safeValue(participant.score,'Not scored yet')
+    :'Not available';
+
+  $('rules').textContent=safeValue(event.rules,'Rules have not been added yet.');
+  $('scoring').textContent=displayJSON(event.scoring_system);
+  $('configuration').textContent=displayJSON(event.game_config);
+
+  $('interfaceDescription').textContent=
+    'Interface type: '+safeValue(event.interface_type,'standard');
+
+  const statusText={
+    draft:'This event is still a draft.',
+    published:'This event has been published. Wait for the event to go live.',
+    registration_closed:'Registration is closed. Await further instructions.',
+    live:'This event is currently live.',
+    paused:'This event is temporarily paused.',
+    completed:'This event has been completed.'
+  };
+
+  $('interfaceArea').textContent=
+    statusText[event.status]||'Event information is available above.';
+
+  $('roomInfo').textContent=
+    'Event ID: '+event.id+
+    '\nCreated: '+formatDate(event.created_at)+
+    '\nLast updated: '+formatDate(event.updated_at);
+}
+
+async function loadRoom(){
+  if(!eventId){
+    setAccess('No event ID was provided. Open this room from the Game Zone.','error');
+    return;
+  }
+
+  try{
+    const {data:result,error}=await db
+      .from('vlx_game_events')
+      .select('*')
+      .eq('id',eventId)
+      .maybeSingle();
+
+    if(error)throw error;
+    if(!result){
+      setAccess('Event not found or access unavailable.','error');
+      return;
+    }
+
+    currentEvent=result;
+
+    const {data:participants,error:participantError}=await db
+      .from('vlx_game_participants')
+      .select('id,user_id,status,score')
+      .eq('event_id',eventId)
+      .eq('user_id',currentUser.id)
+      .maybeSingle();
+
+    if(participantError)throw participantError;
+
+    const isAdmin=['admin','owner'].includes(currentUser.role);
+
+    if(!participants&&!isAdmin){
+      setAccess('You must join this event before entering its Game Room.','error');
+      $('roomContent').classList.add('hidden');
+      return;
+    }
+
+    if(participants&&['rejected','withdrawn'].includes(participants.status)&&!isAdmin){
+      setAccess('Your participation is not active for this event.','error');
+      $('roomContent').classList.add('hidden');
+      return;
+    }
+
+    setRoomData(result,participants);
+    $('roomContent').classList.remove('hidden');
+    setAccess('Access granted. Game Room loaded.','success');
+
+  }catch(error){
+    setAccess('Could not load Game Room: '+error.message,'error');
+  }
+}
+
+async function initialize(){
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error)throw error;
+
+    if(!data.session){
+      location.replace('member.html');
+      return;
+    }
+
+    currentUser=data.session.user;
+
+    const {data:profile,error:profileError}=await db
+      .from('profiles')
+      .select('id,role')
+      .eq('id',currentUser.id)
+      .maybeSingle();
+
+    if(profileError)throw profileError;
+
+    if(!profile||!['member','admin','owner'].includes(profile.role)){
+      setAccess('Authorized member access required.','error');
+      return;
+    }
+
+    currentUser.role=profile.role;
+
+    await loadRoom();
+
+    refreshTimer=setInterval(()=>{
+      if(document.visibilityState==='visible')loadRoom();
+    },15000);
+
+  }catch(error){
+    setAccess('Verification failed: '+error.message,'error');
+  }
+}
+
+$('refreshBtn').addEventListener('click',loadRoom);
+
+$('logoutBtn').addEventListener('click',async()=>{
+  if(refreshTimer)clearInterval(refreshTimer);
+  await db.auth.signOut();
+  location.replace('member.html');
+});
+
+db.auth.onAuthStateChange(event=>{
+  if(event==='SIGNED_OUT')location.replace('member.html');
+});
+
+initialize();
+</script>
+</body>
+</html>
