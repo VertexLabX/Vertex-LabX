@@ -6,773 +6,372 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b0b0c">
 <title>Member Dashboard | Vertex LabX</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root{
-  --bg:#0b0b0c;
-  --panel:#151517;
-  --panel2:#1c1c1f;
-  --line:#303034;
-  --text:#f5f5f5;
-  --muted:#99999f;
-  --accent:#ffffff;
-  --green:#55d69e;
-  --red:#ff7373;
-  --yellow:#e8c66a;
+--bg:#0b0b0c;--panel:#151517;--panel2:#1c1c1f;
+--line:#303034;--text:#f5f5f5;--muted:#99999f;
+--green:#55d69e;--red:#ff7373;
 }
-
 *{box-sizing:border-box}
-
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,Helvetica,sans-serif;
-  min-height:100vh;
-}
-
-button,input{
-  font:inherit;
-}
-
-button{
-  cursor:pointer;
-}
-
-header{
-  height:68px;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 6%;
-}
-
-.logo{
-  font-size:19px;
-  font-weight:800;
-  letter-spacing:1px;
-}
-
-.logo span{
-  color:var(--muted);
-  font-weight:400;
-}
-
-.container{
-  width:min(1000px,90%);
-  margin:45px auto;
-}
-
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 6%}
+.logo{font-size:19px;font-weight:800;letter-spacing:1px}
+.logo span{color:var(--muted);font-weight:400}
+.container{width:min(1000px,90%);margin:45px auto}
 .hidden{display:none!important}
-
-.panel{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:25px;
-  margin-bottom:20px;
-}
-
-h1{
-  font-size:27px;
-  margin:0 0 10px;
-}
-
-h2{
-  font-size:19px;
-  margin:0 0 16px;
-}
-
-p{
-  color:var(--muted);
-  line-height:1.6;
-}
-
-label{
-  display:block;
-  font-size:13px;
-  color:var(--muted);
-  margin:17px 0 8px;
-}
-
-input{
-  width:100%;
-  background:#101012;
-  border:1px solid var(--line);
-  border-radius:8px;
-  padding:14px;
-  color:white;
-  outline:none;
-}
-
-input:focus{
-  border-color:#888;
-}
-
-.btn{
-  border:1px solid var(--line);
-  background:var(--panel2);
-  color:white;
-  padding:12px 18px;
-  border-radius:8px;
-  font-weight:600;
-}
-
-.btn:hover{
-  background:#29292d;
-}
-
-.btn.primary{
-  background:white;
-  color:black;
-  border-color:white;
-}
-
-.btn.primary:hover{
-  background:#ddd;
-}
-
-.btn.danger{
-  color:#ff8585;
-}
-
-.full{
-  width:100%;
-  margin-top:20px;
-}
-
-.message{
-  padding:12px;
-  margin-top:15px;
-  border-radius:8px;
-  font-size:13px;
-  line-height:1.5;
-  display:none;
-  overflow-wrap:anywhere;
-}
-
-.message.error{
-  display:block;
-  background:#351b1b;
-  color:#ffaaaa;
-}
-
-.message.success{
-  display:block;
-  background:#153426;
-  color:#8ce5b8;
-}
-
-.profile-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-  gap:14px;
-  margin-top:22px;
-}
-
-.profile-card{
-  background:var(--panel2);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:20px;
-  text-align:left;
-  color:white;
-  width:100%;
-}
-
-.profile-card:hover{
-  border-color:#aaa;
-}
-
-.profile-card:disabled{
-  opacity:.5;
-  cursor:not-allowed;
-}
-
-.profile-name{
-  font-size:18px;
-  font-weight:700;
-  margin-bottom:12px;
-  overflow-wrap:anywhere;
-}
-
-.code{
-  color:var(--muted);
-  font-size:12px;
-  letter-spacing:1px;
-}
-
-.status{
-  display:inline-block;
-  padding:5px 9px;
-  border-radius:20px;
-  font-size:11px;
-  margin-top:14px;
-  background:#333;
-}
-
-.status.active{
-  color:var(--green);
-  background:#153426;
-}
-
-.status.inactive{
-  color:var(--red);
-  background:#351b1b;
-}
-
-.topbar{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-}
-
-.info-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-  gap:14px;
-  margin-top:20px;
-}
-
-.info{
-  background:var(--panel2);
-  padding:19px;
-  border-radius:10px;
-  border:1px solid var(--line);
-}
-
-.info small{
-  color:var(--muted);
-  display:block;
-  margin-bottom:10px;
-}
-
-.info strong{
-  font-size:17px;
-  overflow-wrap:anywhere;
-}
-
-.actions{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
-  gap:14px;
-  margin-top:18px;
-}
-
-.action-card{
-  background:var(--panel2);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:20px;
-}
-
-.action-card h3{
-  margin:0 0 8px;
-  font-size:17px;
-}
-
-.action-card p{
-  font-size:13px;
-  min-height:40px;
-}
-
-a{
-  color:white;
-  text-decoration:none;
-}
-
-a:hover{
-  text-decoration:underline;
-}
-
-.footer{
-  text-align:center;
-  color:#666;
-  font-size:12px;
-  padding:25px;
-}
-
-#loading{
-  text-align:center;
-  padding:60px 15px;
-  color:var(--muted);
-}
-
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:25px;margin-bottom:20px}
+h1{font-size:27px;margin:0 0 10px}
+h2{font-size:19px;margin:0 0 16px}
+p{color:var(--muted);line-height:1.6}
+label{display:block;font-size:13px;color:var(--muted);margin:17px 0 8px}
+input{width:100%;background:#101012;border:1px solid var(--line);border-radius:8px;padding:14px;color:white;outline:none}
+input:focus{border-color:#888}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--panel2);color:white;padding:12px 18px;border-radius:8px;font-weight:600;text-decoration:none}
+.btn:hover{background:#29292d}
+.btn.primary{background:white;color:black;border-color:white}
+.btn.danger{color:#ff8585}
+.full{width:100%;margin-top:20px}
+.message{padding:12px;margin-top:15px;border-radius:8px;font-size:13px;line-height:1.5;display:none;overflow-wrap:anywhere}
+.message.error{display:block;background:#351b1b;color:#ffaaaa}
+.message.success{display:block;background:#153426;color:#8ce5b8}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:22px}
+.profile-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:20px;text-align:left;color:white;width:100%}
+.profile-card:hover{border-color:#aaa}
+.profile-card:disabled{opacity:.5;cursor:not-allowed}
+.profile-name{font-size:18px;font-weight:700;margin-bottom:12px;overflow-wrap:anywhere}
+.code{color:var(--muted);font-size:12px;letter-spacing:1px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;margin-top:14px;background:#333}
+.status.active{color:var(--green);background:#153426}
+.status.inactive{color:var(--red);background:#351b1b}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:20px}
+.info{background:var(--panel2);padding:19px;border-radius:10px;border:1px solid var(--line)}
+.info small{color:var(--muted);display:block;margin-bottom:10px}
+.info strong{font-size:17px;overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:18px}
+.action-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:20px;position:relative}
+.action-card h3{margin:0 0 8px;font-size:17px}
+.action-card p{font-size:13px;min-height:40px}
+.action-card a{margin-top:5px}
+.notification-card{border-color:#45454c}
+.notification-card:hover{border-color:#aaa}
+.notification-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.notification-badge{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 7px;border-radius:20px;background:#e34c4c;color:white;font-size:12px;font-weight:800}
+.notification-badge.hidden{display:none!important}
+.footer{text-align:center;color:#666;font-size:12px;padding:25px}
+#loading{text-align:center;padding:60px 15px;color:var(--muted)}
 @media(max-width:600px){
-  header{padding:0 5%}
-  .container{margin:28px auto}
-  .panel{padding:19px}
-  h1{font-size:23px}
+header{padding:0 5%}.container{margin:28px auto}.panel{padding:19px}h1{font-size:23px}
 }
 </style>
 </head>
 
 <body>
-
 <header>
-  <div class="logo">VERTEX <span>LABX</span></div>
-  <button class="btn danger hidden" id="headerLogout"
-    onclick="logout()">Logout</button>
+<div class="logo">VERTEX <span>LABX</span></div>
+<button class="btn danger hidden" id="headerLogout" onclick="logout()">Logout</button>
 </header>
 
 <main class="container">
+<div id="loading">Loading Member Portal...</div>
 
-  <div id="loading">Loading Member Portal...</div>
+<section id="loginSection" class="panel hidden">
+<h1>Member Login</h1>
+<p>Sign in to access your Vertex LabX membership.</p>
+<form id="loginForm">
+<label for="email">Email Address</label>
+<input id="email" type="email" placeholder="Enter your registered email" autocomplete="email" required>
+<label for="password">Password</label>
+<input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+<button class="btn primary full" id="loginButton" type="submit">Login</button>
+</form>
+<div id="loginMessage" class="message"></div>
+</section>
 
-  <!-- LOGIN -->
-  <section id="loginSection" class="panel hidden">
-    <h1>Member Login</h1>
-    <p>Sign in to access your Vertex LabX membership.</p>
+<section id="selectionSection" class="hidden">
+<div class="panel">
+<h1>Select Your Profile</h1>
+<p>This account has multiple member identities. Select the profile you want to use.</p>
+<p id="accountEmail"></p>
+</div>
+<div id="profileGrid" class="profile-grid"></div>
+<div id="selectionMessage" class="message"></div>
+</section>
 
-    <form id="loginForm">
-      <label for="email">Email Address</label>
-      <input id="email" type="email"
-        placeholder="Enter your registered email"
-        autocomplete="email" required>
-
-      <label for="password">Password</label>
-      <input id="password" type="password"
-        placeholder="Enter your password"
-        autocomplete="current-password" required>
-
-      <button class="btn primary full" id="loginButton"
-        type="submit">Login</button>
-    </form>
-
-    <div id="loginMessage" class="message"></div>
-  </section>
-
-  <!-- PROFILE SELECTION -->
-  <section id="selectionSection" class="hidden">
-    <div class="panel">
-      <h1>Select Your Profile</h1>
-      <p>
-        This account has multiple member identities.
-        Select the profile you want to use.
-      </p>
-      <p id="accountEmail"></p>
-    </div>
-
-    <div id="profileGrid" class="profile-grid"></div>
-
-    <div id="selectionMessage" class="message"></div>
-  </section>
-
-  <!-- MEMBER DASHBOARD -->
-  <section id="dashboardSection" class="hidden">
-
-    <div class="panel">
-      <div class="topbar">
-        <div>
-          <p>WELCOME TO VERTEX LABX</p>
-          <h1 id="welcomeName">Member</h1>
-          <p>Your member dashboard.</p>
-        </div>
-
-        <button class="btn" onclick="showProfiles()">
-          Switch Profile
-        </button>
-      </div>
-
-      <div class="info-grid">
-        <div class="info">
-          <small>Member Code</small>
-          <strong id="memberCode">—</strong>
-        </div>
-
-        <div class="info">
-          <small>Profile Status</small>
-          <strong id="memberStatus">—</strong>
-        </div>
-
-        <div class="info">
-          <small>Account Email</small>
-          <strong id="memberEmail">—</strong>
-        </div>
-
-        <div class="info">
-          <small>Account Type</small>
-          <strong>Member Account</strong>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Member Access</h2>
-
-      <div class="actions">
-
-        <div class="action-card">
-          <h3>Investigation</h3>
-          <p>Explore available investigation cases.</p>
-         <a class="btn" href="member-cases.html">Open Investigation</a>
-        </div>
-
-        <div class="action-card">
-          <h3>Vertex Game Zone</h3>
-          <p>Explore the Vertex Game Zone.</p>
-          <a class="btn" href="index.html#game-zone">
-            Open Game Zone
-          </a>
-        </div>
-
-        <div class="action-card">
-          <h3>Vertex LabX</h3>
-          <p>Return to the main website.</p>
-          <a class="btn" href="index.html">Visit Homepage</a>
-        </div>
-
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Account</h2>
-      <p>
-        Your selected profile is linked to your registered
-        authentication account.
-      </p>
-      <button class="btn danger" onclick="logout()">
-        Logout
-      </button>
-    </div>
-
-  </section>
-
-</main>
-
-<div class="footer">
-  VERTEX LABX · VERITAS IN VERTEX
+<section id="dashboardSection" class="hidden">
+<div class="panel">
+<div class="topbar">
+<div>
+<p>WELCOME TO VERTEX LABX</p>
+<h1 id="welcomeName">Member</h1>
+<p>Your member dashboard.</p>
+</div>
+<button class="btn" onclick="showProfiles()">Switch Profile</button>
 </div>
 
+<div class="info-grid">
+<div class="info"><small>Member Code</small><strong id="memberCode">—</strong></div>
+<div class="info"><small>Profile Status</small><strong id="memberStatus">—</strong></div>
+<div class="info"><small>Account Email</small><strong id="memberEmail">—</strong></div>
+<div class="info"><small>Account Type</small><strong>Member Account</strong></div>
+</div>
+</div>
+
+<div class="panel">
+<h2>Member Access</h2>
+<div class="actions">
+
+<div class="action-card notification-card">
+<div class="notification-top">
+<h3>Notifications</h3>
+<span id="notificationBadge" class="notification-badge hidden">0</span>
+</div>
+<p id="notificationSummary">Check your personal notifications and announcements.</p>
+<a class="btn" href="notifications.html">Open Notifications</a>
+</div>
+
+<div class="action-card">
+<h3>Investigation</h3>
+<p>Explore available investigation cases.</p>
+<a class="btn" href="member-cases.html">Open Investigation</a>
+</div>
+
+<div class="action-card">
+<h3>Vertex Game Zone</h3>
+<p>Explore the Vertex Game Zone.</p>
+<a class="btn" href="member-game-zone.html">Open Game Zone</a>
+</div>
+
+<div class="action-card">
+<h3>Community</h3>
+<p>Chat and participate in community polls.</p>
+<a class="btn" href="community.html">Open Community</a>
+</div>
+
+<div class="action-card">
+<h3>Vertex LabX</h3>
+<p>Return to the main website.</p>
+<a class="btn" href="index.html">Visit Homepage</a>
+</div>
+
+</div>
+</div>
+
+<div class="panel">
+<h2>Account</h2>
+<p>Your selected profile is linked to your registered authentication account.</p>
+<button class="btn danger" onclick="logout()">Logout</button>
+</div>
+</section>
+</main>
+
+<div class="footer">VERTEX LABX · VERITAS IN VERTEX</div>
+
 <script>
-const SUPABASE_URL =
-  "https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const SUPABASE_KEY =
-  "sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+let currentUser=null;
+let memberProfiles=[];
+let selectedProfile=null;
+let notificationTimer=null;
 
-const client = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-let currentUser = null;
-let memberProfiles = [];
-let selectedProfile = null;
-
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 
 function showSection(id){
-  [
-    "loading",
-    "loginSection",
-    "selectionSection",
-    "dashboardSection"
-  ].forEach(section => $(section).classList.add("hidden"));
-
-  $(id).classList.remove("hidden");
-
-  $("headerLogout").classList.toggle(
-    "hidden",
-    id === "loginSection" || id === "loading"
-  );
+["loading","loginSection","selectionSection","dashboardSection"].forEach(s=>$(s).classList.add("hidden"));
+$(id).classList.remove("hidden");
+$("headerLogout").classList.toggle("hidden",id==="loginSection"||id==="loading");
 }
 
-function showMessage(id, message, type="error"){
-  const element = $(id);
-  element.textContent = message;
-  element.className = "message " + type;
+function showMessage(id,message,type="error"){
+const el=$(id);el.textContent=message;el.className="message "+type;
 }
-
 function clearMessage(id){
-  const element = $(id);
-  element.textContent = "";
-  element.className = "message";
+const el=$(id);el.textContent="";el.className="message";
 }
-
-function safeText(value){
-  return value == null ? "—" : String(value);
-}
-
+function safeText(value){return value==null?"—":String(value);}
 
 async function loadMemberProfiles(){
+if(!currentUser)return;
 
-  if(!currentUser) return;
+const {data,error}=await client.from("member_profiles")
+.select("id,auth_user_id,application_id,member_code,display_name,is_active,created_at")
+.eq("auth_user_id",currentUser.id)
+.order("created_at",{ascending:false});
 
-  const {data, error} = await client
-    .from("member_profiles")
-    .select(
-      "id, auth_user_id, application_id, member_code, display_name, is_active, created_at"
-    )
-    .eq("auth_user_id", currentUser.id)
-    .order("created_at", {ascending:false});
+if(error)throw error;
+memberProfiles=data||[];
 
-  if(error) throw error;
-
-
-  memberProfiles = data || [];
-
-  if(memberProfiles.length === 0){
-    showSection("selectionSection");
-    $("accountEmail").textContent =
-      "Account: " + safeText(currentUser.email);
-
-    $("profileGrid").replaceChildren();
-
-    const message = document.createElement("div");
-    message.className = "panel";
-    message.textContent =
-      "No member profiles were found for this account. " +
-      "If your application was approved, contact the Vertex LabX administrator.";
-
-    $("profileGrid").appendChild(message);
-    return;
-  }
-
-  $("accountEmail").textContent =
-    "Account: " + safeText(currentUser.email);
-
-  renderProfiles();
+if(memberProfiles.length===0){
+showSection("selectionSection");
+$("accountEmail").textContent="Account: "+safeText(currentUser.email);
+$("profileGrid").replaceChildren();
+const message=document.createElement("div");
+message.className="panel";
+message.textContent="No member profiles were found for this account. If your application was approved, contact the Vertex LabX administrator.";
+$("profileGrid").appendChild(message);
+return;
+}
+$("accountEmail").textContent="Account: "+safeText(currentUser.email);
+renderProfiles();
 }
 
 function renderProfiles(){
-
-  const grid = $("profileGrid");
-  grid.replaceChildren();
-
-  memberProfiles.forEach(profile => {
-
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "profile-card";
-    card.disabled = !profile.is_active;
-
-    const name = document.createElement("div");
-    name.className = "profile-name";
-    name.textContent = safeText(profile.display_name);
-
-    const code = document.createElement("div");
-    code.className = "code";
-    code.textContent = safeText(profile.member_code);
-
-    const status = document.createElement("span");
-    status.className = "status " +
-      (profile.is_active ? "active" : "inactive");
-
-    status.textContent =
-      profile.is_active ? "ACTIVE" : "INACTIVE";
-
-    card.append(name, code, status);
-
-    if(profile.is_active){
-      card.addEventListener("click", () => {
-        selectProfile(profile.id);
-      });
-    }
-
-    grid.appendChild(card);
-  });
-
-  showSection("selectionSection");
+const grid=$("profileGrid");grid.replaceChildren();
+memberProfiles.forEach(profile=>{
+const card=document.createElement("button");
+card.type="button";card.className="profile-card";card.disabled=!profile.is_active;
+const name=document.createElement("div");name.className="profile-name";name.textContent=safeText(profile.display_name);
+const code=document.createElement("div");code.className="code";code.textContent=safeText(profile.member_code);
+const status=document.createElement("span");status.className="status "+(profile.is_active?"active":"inactive");
+status.textContent=profile.is_active?"ACTIVE":"INACTIVE";
+card.append(name,code,status);
+if(profile.is_active)card.addEventListener("click",()=>selectProfile(profile.id));
+grid.appendChild(card);
+});
+showSection("selectionSection");
 }
 
 function selectProfile(profileId){
-
-  const profile = memberProfiles.find(
-    item => item.id === profileId
-  );
-
-  if(!profile || !profile.is_active){
-    showMessage(
-      "selectionMessage",
-      "This profile is not active."
-    );
-    return;
-  }
-
-  selectedProfile = profile;
-
-  try{
-    localStorage.setItem(
-      "vertex_selected_profile_" + currentUser.id,
-      profile.id
-    );
-  }catch(error){
-    console.warn("Profile preference could not be saved.");
-  }
-
-  renderDashboard();
+const profile=memberProfiles.find(p=>p.id===profileId);
+if(!profile||!profile.is_active){
+showMessage("selectionMessage","This profile is not active.");return;
+}
+selectedProfile=profile;
+try{localStorage.setItem("vertex_selected_profile_"+currentUser.id,profile.id);}catch(e){}
+renderDashboard();
 }
 
 function renderDashboard(){
-
-  if(!selectedProfile || !selectedProfile.is_active){
-    renderProfiles();
-    return;
-  }
-
-  $("welcomeName").textContent =
-    safeText(selectedProfile.display_name);
-
-  $("memberCode").textContent =
-    safeText(selectedProfile.member_code);
-
-  $("memberStatus").textContent = "Active";
-
-  $("memberEmail").textContent =
-    safeText(currentUser.email);
-
-  showSection("dashboardSection");
+if(!selectedProfile||!selectedProfile.is_active){renderProfiles();return;}
+$("welcomeName").textContent=safeText(selectedProfile.display_name);
+$("memberCode").textContent=safeText(selectedProfile.member_code);
+$("memberStatus").textContent="Active";
+$("memberEmail").textContent=safeText(currentUser.email);
+showSection("dashboardSection");
+loadNotificationCount();
+startNotificationRefresh();
 }
 
 function showProfiles(){
+stopNotificationRefresh();
+selectedProfile=null;
+renderProfiles();
+}
 
-  selectedProfile = null;
-  renderProfiles();
+async function loadNotificationCount(){
+if(!currentUser)return;
+
+const {count,error}=await client.from("vlx_notifications")
+.select("id",{count:"exact",head:true})
+.eq("user_id",currentUser.id)
+.eq("is_read",false);
+
+if(error){
+console.error("Notification count error:",error.message);
+$("notificationSummary").textContent="Unable to load notification count.";
+return;
+}
+
+const total=count||0;
+const badge=$("notificationBadge");
+badge.textContent=total>99?"99+":String(total);
+badge.classList.toggle("hidden",total===0);
+
+$("notificationSummary").textContent=total===0
+?"You're all caught up. No unread notifications."
+:total+" unread notification"+(total===1?"":"s")+". Check your inbox.";
+}
+
+function startNotificationRefresh(){
+stopNotificationRefresh();
+notificationTimer=setInterval(loadNotificationCount,15000);
+}
+
+function stopNotificationRefresh(){
+if(notificationTimer){
+clearInterval(notificationTimer);
+notificationTimer=null;
+}
+}
+
+function renderDashboardFromSaved(){
+let saved=null;
+try{saved=localStorage.getItem("vertex_selected_profile_"+currentUser.id);}catch(e){}
+const profile=memberProfiles.find(p=>p.id===saved&&p.is_active);
+if(profile){selectedProfile=profile;renderDashboard();}
 }
 
 async function initialize(){
+showSection("loading");
+const {data,error}=await client.auth.getSession();
+if(error){
+showSection("loginSection");
+showMessage("loginMessage","Could not verify your session. Please login again.");
+return;
+}
+currentUser=data.session?.user||null;
+if(!currentUser){showSection("loginSection");return;}
 
-  showSection("loading");
-
-  const {data, error} = await client.auth.getSession();
-
-  if(error){
-    showSection("loginSection");
-    showMessage(
-      "loginMessage",
-      "Could not verify your session. Please login again."
-    );
-    return;
-  }
-
-  currentUser = data.session?.user || null;
-
-  if(!currentUser){
-    showSection("loginSection");
-    return;
-  }
-
-  try{
-
-    await loadMemberProfiles();
-
-    if(memberProfiles.length === 0) return;
-
-    let savedProfileId = null;
-
-    try{
-      savedProfileId = localStorage.getItem(
-        "vertex_selected_profile_" + currentUser.id
-      );
-    }catch(error){
-      savedProfileId = null;
-    }
-
-    const savedProfile = memberProfiles.find(
-      profile =>
-        profile.id === savedProfileId &&
-        profile.is_active
-    );
-
-    if(savedProfile){
-      selectedProfile = savedProfile;
-      renderDashboard();
-    }
-
-  }catch(error){
-
-    console.error(error);
-
-    showSection("loginSection");
-
-    showMessage(
-      "loginMessage",
-      "Unable to load member profiles: " + error.message
-    );
-  }
+try{
+await loadMemberProfiles();
+if(memberProfiles.length===0)return;
+renderDashboardFromSaved();
+}catch(error){
+console.error(error);
+showSection("loginSection");
+showMessage("loginMessage","Unable to load member profiles: "+error.message);
+}
 }
 
-$("loginForm").addEventListener("submit", async event => {
-
-  event.preventDefault();
-
-  const button = $("loginButton");
-  button.disabled = true;
-  button.textContent = "Signing in...";
-
-  clearMessage("loginMessage");
-
-  const email = $("email").value.trim();
-  const password = $("password").value;
-
-  try{
-
-    const {data, error} = await client.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if(error) throw error;
-
-    currentUser = data.user;
-
-    await loadMemberProfiles();
-
-  }catch(error){
-
-    console.error(error);
-
-    showSection("loginSection");
-
-    showMessage(
-      "loginMessage",
-      error.message || "Login failed."
-    );
-
-  }finally{
-
-    button.disabled = false;
-    button.textContent = "Login";
-  }
+$("loginForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const button=$("loginButton");
+button.disabled=true;button.textContent="Signing in...";
+clearMessage("loginMessage");
+try{
+const {data,error}=await client.auth.signInWithPassword({
+email:$("email").value.trim(),
+password:$("password").value
+});
+if(error)throw error;
+currentUser=data.user;
+await loadMemberProfiles();
+if(memberProfiles.length>0)renderDashboardFromSaved();
+}catch(error){
+console.error(error);
+showSection("loginSection");
+showMessage("loginMessage",error.message||"Login failed.");
+}finally{
+button.disabled=false;button.textContent="Login";
+}
 });
 
 async function logout(){
-
-  try{
-
-    await client.auth.signOut();
-
-    currentUser = null;
-    memberProfiles = [];
-    selectedProfile = null;
-
-    showSection("loginSection");
-
-  }catch(error){
-
-    alert("Logout failed: " + error.message);
-  }
+stopNotificationRefresh();
+try{
+const {error}=await client.auth.signOut();
+if(error)throw error;
+currentUser=null;memberProfiles=[];selectedProfile=null;
+showSection("loginSection");
+}catch(error){alert("Logout failed: "+error.message);}
 }
 
-client.auth.onAuthStateChange((event, session) => {
-
-  if(event === "SIGNED_OUT"){
-    currentUser = null;
-    memberProfiles = [];
-    selectedProfile = null;
-    showSection("loginSection");
-  }
-
+client.auth.onAuthStateChange((event,session)=>{
+if(event==="SIGNED_OUT"){
+stopNotificationRefresh();
+currentUser=null;memberProfiles=[];selectedProfile=null;
+showSection("loginSection");
+}
 });
 
 initialize();
 </script>
-
 </body>
 </html>
