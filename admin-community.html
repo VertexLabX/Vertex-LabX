@@ -3,499 +3,335 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0b0c">
 <title>Community Control | Vertex LabX</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root{
-  --bg:#0b0b0c;
-  --panel:#151517;
-  --panel2:#1c1c1f;
-  --line:#303034;
-  --text:#f5f5f5;
-  --muted:#99999f;
-  --accent:#fff;
-  --red:#e05252;
-  --green:#55c58b;
+  --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
+  --line:#303034;--text:#f5f5f5;--muted:#99999f;
 }
 *{box-sizing:border-box}
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
-}
-header{
-  padding:20px;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
 .logo{font-size:20px;font-weight:800;letter-spacing:2px}
 .logo span{color:var(--muted)}
-.container{max-width:1100px;margin:auto;padding:24px 16px}
+.container{max-width:1100px;margin:auto;padding:25px 16px}
 h1{font-size:27px;margin:0 0 8px}
-.subtitle{color:var(--muted);font-size:14px}
-.tabs{
-  display:flex;
-  gap:8px;
-  margin:25px 0 18px;
-  flex-wrap:wrap;
-}
-button{
-  border:1px solid var(--line);
-  background:var(--panel2);
-  color:var(--text);
-  padding:11px 15px;
-  border-radius:7px;
-  cursor:pointer;
-  font-weight:600;
-}
-button.active{background:#fff;color:#000}
-button:disabled{opacity:.5;cursor:not-allowed}
-.primary{background:#fff;color:#000}
-.danger{border-color:#733333;color:#ff7777}
-.success{border-color:#286746;color:#65d69a}
-.panel{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:18px;
-  margin-bottom:14px;
-}
-.item-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:12px;
-  flex-wrap:wrap;
-}
+.subtitle,.meta,.small{color:var(--muted);font-size:13px}
+.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+button{border:1px solid var(--line);background:var(--panel2);color:white;padding:11px 15px;border-radius:7px;cursor:pointer;font-weight:600}
+button.active{background:white;color:black}
+button:disabled{opacity:.5}
+.danger{color:#ff8585;border-color:#733333}
+.success{color:#72dda4;border-color:#286746}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:13px}
+.item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .item-title{font-size:17px;font-weight:700}
-.meta{color:var(--muted);font-size:12px;margin-top:7px}
-.status{
-  font-size:11px;
-  border:1px solid var(--line);
-  padding:5px 9px;
-  border-radius:20px;
-}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
-.results{margin-top:15px}
-.result-row{margin:12px 0}
-.result-info{
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  font-size:13px;
-  margin-bottom:6px;
-}
-.bar{
-  height:7px;
-  background:#303034;
-  border-radius:10px;
-  overflow:hidden;
-}
-.fill{
-  height:100%;
-  background:#eee;
-  border-radius:10px;
-}
-.message{
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  line-height:1.5;
-  margin-top:12px;
-}
-.empty{
-  text-align:center;
-  color:var(--muted);
-  padding:35px 10px;
-}
+.meta{margin-top:7px;overflow-wrap:anywhere}
+.status{font-size:11px;border:1px solid var(--line);padding:5px 9px;border-radius:20px}
 .hidden{display:none!important}
-#notice{
-  padding:12px;
-  border-radius:8px;
-  margin-bottom:15px;
-  display:none;
-  font-size:14px;
-}
+.empty{text-align:center;color:var(--muted);padding:35px 10px}
+.message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin-top:13px}
+.results{margin-top:16px}
+.result-row{margin:12px 0}
+.result-info{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px}
+.bar{height:7px;background:#303034;border-radius:10px;overflow:hidden}
+.fill{height:100%;background:#eee}
+#notice{display:none;padding:12px;border-radius:8px;margin:15px 0;font-size:14px}
 #notice.error{display:block;background:#351c1c;color:#ffaaaa}
 #notice.ok{display:block;background:#183324;color:#9be6b7}
-.small{font-size:12px;color:var(--muted)}
-@media(max-width:600px){
-  .container{padding:20px 12px}
-  .panel{padding:14px}
-  h1{font-size:23px}
-}
+@media(max-width:600px){.container{padding:20px 12px}.panel{padding:14px}}
 </style>
 </head>
 
 <body>
-
 <header>
   <div class="logo">VERTEX <span>LABX</span></div>
   <button onclick="location.href='admin.html'">Admin Dashboard</button>
 </header>
 
 <div class="container">
-
   <h1>Community Control</h1>
   <div class="subtitle">Manage polls, results and community messages.</div>
 
   <div id="notice"></div>
 
   <div class="tabs">
-    <button class="active" id="pollTab" onclick="showTab('polls')">Poll Management</button>
+    <button id="pollTab" class="active" onclick="showTab('polls')">Poll Management</button>
     <button id="messageTab" onclick="showTab('messages')">Message Moderation</button>
   </div>
 
   <section id="pollSection">
-    <div class="item-head" style="margin-bottom:15px">
+    <div class="item-head">
       <div>
-        <h2 style="font-size:19px;margin:0">Community Polls</h2>
-        <div class="small">Control poll status and result visibility.</div>
+        <h2>Community Polls</h2>
+        <div class="small">Manage poll status and result visibility.</div>
       </div>
       <button onclick="loadPolls()">Refresh</button>
     </div>
-    <div id="pollList"><div class="empty">Loading polls...</div></div>
+    <div id="pollList"><div class="empty">Loading...</div></div>
   </section>
 
   <section id="messageSection" class="hidden">
-    <div class="item-head" style="margin-bottom:15px">
+    <div class="item-head">
       <div>
-        <h2 style="font-size:19px;margin:0">Community Messages</h2>
-        <div class="small">Pin or remove inappropriate messages.</div>
+        <h2>Community Messages</h2>
+        <div class="small">Pin or remove community messages.</div>
       </div>
       <button onclick="loadMessages()">Refresh</button>
     </div>
-    <div id="messageList"><div class="empty">Loading messages...</div></div>
+    <div id="messageList"><div class="empty">Loading...</div></div>
   </section>
-
 </div>
 
 <script>
-const SUPABASE_URL = "https://xnwnzhhtziejtnxtvfay.supabase.co";
-const SUPABASE_KEY = "sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+let currentUser=null;
 
-let currentUser = null;
-let currentTab = "polls";
-
-function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#039;"
-  })[char]);
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ })[c]);
 }
 
-function notify(message,type="ok"){
-  const el=document.getElementById("notice");
-  el.textContent=message;
-  el.className=type;
-  el.style.display="block";
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-
-function clearNotice(){
-  const el=document.getElementById("notice");
-  el.style.display="none";
-  el.className="";
+function notify(msg,type="ok"){
+ const n=document.getElementById("notice");
+ n.textContent=msg;
+ n.className=type;
+ n.style.display="block";
+ window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function showTab(tab){
-  currentTab=tab;
-  clearNotice();
-
-  document.getElementById("pollSection").classList.toggle("hidden",tab!=="polls");
-  document.getElementById("messageSection").classList.toggle("hidden",tab!=="messages");
-
-  document.getElementById("pollTab").classList.toggle("active",tab==="polls");
-  document.getElementById("messageTab").classList.toggle("active",tab==="messages");
-
-  if(tab==="polls") loadPolls();
-  else loadMessages();
+ document.getElementById("pollSection").classList.toggle("hidden",tab!=="polls");
+ document.getElementById("messageSection").classList.toggle("hidden",tab!=="messages");
+ document.getElementById("pollTab").classList.toggle("active",tab==="polls");
+ document.getElementById("messageTab").classList.toggle("active",tab==="messages");
+ document.getElementById("notice").style.display="none";
+ if(tab==="polls")loadPolls();else loadMessages();
 }
 
 async function initialize(){
-  const {data:{session},error}=await db.auth.getSession();
+ const {data:{session},error}=await db.auth.getSession();
 
-  if(error || !session){
-    location.href="member.html";
-    return;
-  }
+ if(error||!session){
+  location.href="member.html";
+  return;
+ }
 
-  currentUser=session.user;
+ currentUser=session.user;
 
-  const {data:profile,error:profileError}=await db
-    .from("profiles")
-    .select("role")
-    .eq("id",currentUser.id)
-    .single();
+ const {data:profile,error:profileError}=await db
+  .from("profiles")
+  .select("role")
+  .eq("id",currentUser.id)
+  .single();
 
-  if(profileError || !profile || profile.role!=="admin"){
-    document.querySelector(".container").innerHTML=
-      "<div class='empty'>Admin access required.</div>";
-    return;
-  }
+ if(profileError||!profile||!["admin","owner"].includes(profile.role)){
+  document.querySelector(".container").innerHTML=
+   "<div class='empty'>Admin access required. Your account does not have an admin or owner role.</div>";
+  return;
+ }
 
-  await loadPolls();
+ await loadPolls();
 }
 
 async function loadPolls(){
-  const container=document.getElementById("pollList");
-  container.innerHTML="<div class='empty'>Loading polls...</div>";
+ const box=document.getElementById("pollList");
+ box.innerHTML="<div class='empty'>Loading polls...</div>";
 
-  const {data:polls,error}=await db
-    .from("vlx_polls")
-    .select("*")
-    .order("created_at",{ascending:false})
-    .limit(100);
+ const {data:polls,error}=await db
+  .from("vlx_polls")
+  .select("*")
+  .order("created_at",{ascending:false})
+  .limit(100);
 
-  if(error){
-    container.innerHTML="<div class='empty'>Could not load polls.</div>";
-    notify(error.message,"error");
-    return;
+ if(error){
+  box.innerHTML="<div class='empty'>Could not load polls.</div>";
+  notify(error.message,"error");
+  return;
+ }
+
+ if(!polls?.length){
+  box.innerHTML="<div class='empty'>No polls found.</div>";
+  return;
+ }
+
+ box.innerHTML="";
+
+ for(const poll of polls){
+  const {data:options,error:optionError}=await db
+   .from("vlx_poll_options")
+   .select("*")
+   .eq("poll_id",poll.id)
+   .order("position");
+
+  if(optionError)continue;
+
+  const open=poll.status==="open";
+  let resultHTML="";
+
+  if(poll.show_results||!open){
+   const {data:results,error:resultError}=await db.rpc(
+    "vlx_get_poll_results",{p_poll_id:poll.id}
+   );
+
+   if(!resultError&&results){
+    const total=results.reduce((s,r)=>s+Number(r.vote_count),0);
+    resultHTML=`
+     <div class="results">
+      <div class="small">Results · ${total} total votes</div>
+      ${results.map(r=>{
+       const count=Number(r.vote_count);
+       const percent=total?Math.round(count/total*100):0;
+       return `
+        <div class="result-row">
+         <div class="result-info">
+          <span>${esc(r.option_text)}</span>
+          <span>${count} (${percent}%)</span>
+         </div>
+         <div class="bar"><div class="fill" style="width:${percent}%"></div></div>
+        </div>`;
+      }).join("")}
+     </div>`;
+   }else{
+    resultHTML="<div class='small'>Results unavailable.</div>";
+   }
   }
 
-  if(!polls || !polls.length){
-    container.innerHTML="<div class='empty'>No polls found.</div>";
-    return;
-  }
+  const card=document.createElement("div");
+  card.className="panel";
+  card.innerHTML=`
+   <div class="item-head">
+    <div>
+     <div class="item-title">${esc(poll.question)}</div>
+     <div class="meta">
+      ${open?"Open":"Closed"} ·
+      ${poll.allow_multiple?"Multiple choice":"Single choice"} ·
+      ${options.length} options
+     </div>
+    </div>
+    <span class="status">${open?"OPEN":"CLOSED"}</span>
+   </div>
 
-  container.innerHTML="";
+   <div style="margin-top:14px">
+    ${options.map(o=>`<div class="small" style="padding:5px 0">• ${esc(o.option_text)}</div>`).join("")}
+   </div>
 
-  for(const poll of polls){
-    const {data:options,error:optionError}=await db
-      .from("vlx_poll_options")
-      .select("*")
-      .eq("poll_id",poll.id)
-      .order("position");
+   ${resultHTML}
 
-    if(optionError){
-      notify(optionError.message,"error");
-      continue;
-    }
+   <div class="actions">
+    <button class="${open?"danger":"success"}"
+     onclick="togglePoll('${poll.id}','${open?"closed":"open"}')">
+     ${open?"Close Poll":"Reopen Poll"}
+    </button>
+    <button onclick="toggleResults('${poll.id}',${!poll.show_results})">
+     ${poll.show_results?"Hide Results":"Publish Results"}
+    </button>
+   </div>`;
 
-    const isOpen=poll.status==="open";
-    const card=document.createElement("div");
-    card.className="panel";
-
-    let resultsHTML="";
-
-    if(poll.show_results || !isOpen){
-      const {data:results,error:resultError}=await db.rpc(
-        "vlx_get_poll_results",
-        {p_poll_id:poll.id}
-      );
-
-      if(!resultError && results){
-        const total=results.reduce((sum,item)=>sum+Number(item.vote_count),0);
-
-        resultsHTML=`
-          <div class="results">
-            <div class="small">Results · ${total} total votes</div>
-            ${results.map(item=>{
-              const count=Number(item.vote_count);
-              const percent=total ? Math.round(count/total*100) : 0;
-
-              return `
-                <div class="result-row">
-                  <div class="result-info">
-                    <span>${escapeHTML(item.option_text)}</span>
-                    <span>${count} (${percent}%)</span>
-                  </div>
-                  <div class="bar">
-                    <div class="fill" style="width:${percent}%"></div>
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `;
-      }else{
-        resultsHTML="<div class='small'>Results could not be loaded.</div>";
-      }
-    }
-
-    card.innerHTML=`
-      <div class="item-head">
-        <div>
-          <div class="item-title">${escapeHTML(poll.question)}</div>
-          <div class="meta">
-            ${isOpen?"Open":"Closed"} ·
-            ${poll.allow_multiple?"Multiple choice":"Single choice"} ·
-            ${options.length} options
-          </div>
-        </div>
-        <span class="status">${isOpen?"OPEN":"CLOSED"}</span>
-      </div>
-
-      <div style="margin-top:15px">
-        ${options.map(option=>`
-          <div class="small" style="padding:5px 0">
-            • ${escapeHTML(option.option_text)}
-          </div>
-        `).join("")}
-      </div>
-
-      ${resultsHTML}
-
-      <div class="actions">
-        <button class="${isOpen?"danger":"success"}"
-          onclick="togglePoll('${poll.id}','${isOpen?"closed":"open"}')">
-          ${isOpen?"Close Poll":"Reopen Poll"}
-        </button>
-
-        <button onclick="toggleResults('${poll.id}',${!poll.show_results})">
-          ${poll.show_results?"Hide Results":"Publish Results"}
-        </button>
-      </div>
-    `;
-
-    container.appendChild(card);
-  }
+  box.appendChild(card);
+ }
 }
 
 async function togglePoll(id,status){
-  const action=status==="closed"?"close":"reopen";
+ if(!confirm(status==="closed"?"Close this poll?":"Reopen this poll?"))return;
 
-  if(!confirm(`Are you sure you want to ${action} this poll?`)) return;
+ const {error}=await db.from("vlx_polls").update({status}).eq("id",id);
+ if(error){notify(error.message,"error");return;}
 
-  const {error}=await db
-    .from("vlx_polls")
-    .update({status})
-    .eq("id",id);
-
-  if(error){
-    notify(error.message,"error");
-    return;
-  }
-
-  notify(`Poll ${action}d successfully.`);
-  await loadPolls();
+ notify("Poll status updated.");
+ await loadPolls();
 }
 
 async function toggleResults(id,show){
-  const {error}=await db
-    .from("vlx_polls")
-    .update({show_results:show})
-    .eq("id",id);
+ const {error}=await db.from("vlx_polls").update({show_results:show}).eq("id",id);
+ if(error){notify(error.message,"error");return;}
 
-  if(error){
-    notify(error.message,"error");
-    return;
-  }
-
-  notify(show?"Poll results published.":"Poll results hidden.");
-  await loadPolls();
+ notify(show?"Results published.":"Results hidden.");
+ await loadPolls();
 }
 
 async function loadMessages(){
-  const container=document.getElementById("messageList");
-  container.innerHTML="<div class='empty'>Loading messages...</div>";
+ const box=document.getElementById("messageList");
+ box.innerHTML="<div class='empty'>Loading messages...</div>";
 
-  const {data:messages,error}=await db
-    .from("vlx_community_messages")
-    .select("*")
-    .order("created_at",{ascending:false})
-    .limit(100);
+ const {data:messages,error}=await db
+  .from("vlx_community_messages")
+  .select("*")
+  .order("created_at",{ascending:false})
+  .limit(100);
 
-  if(error){
-    container.innerHTML="<div class='empty'>Could not load messages.</div>";
-    notify(error.message,"error");
-    return;
-  }
+ if(error){
+  box.innerHTML="<div class='empty'>Could not load messages.</div>";
+  notify(error.message,"error");
+  return;
+ }
 
-  if(!messages || !messages.length){
-    container.innerHTML="<div class='empty'>No messages found.</div>";
-    return;
-  }
+ if(!messages?.length){
+  box.innerHTML="<div class='empty'>No messages found.</div>";
+  return;
+ }
 
-  container.innerHTML="";
+ box.innerHTML="";
 
-  messages.forEach(message=>{
-    const card=document.createElement("div");
-    card.className="panel";
+ messages.forEach(m=>{
+  const card=document.createElement("div");
+  card.className="panel";
+  card.innerHTML=`
+   <div class="item-head">
+    <div>
+     <div class="item-title">
+      ${m.message_type==="poll"?"Poll message":m.message_type==="announcement"?"Announcement":"Community message"}
+     </div>
+     <div class="meta">
+      Sender ID: ${esc(m.sender_id)}<br>
+      ${esc(new Date(m.created_at).toLocaleString())}
+     </div>
+    </div>
+    <span class="status">${m.is_pinned?"PINNED":"NORMAL"}</span>
+   </div>
 
-    const date=new Date(message.created_at).toLocaleString();
+   <div class="message">${esc(m.message||(m.poll_id?"Poll attachment":""))}</div>
 
-    card.innerHTML=`
-      <div class="item-head">
-        <div>
-          <div class="item-title">
-            ${message.message_type==="poll"?"Poll message":
-              message.message_type==="announcement"?"Announcement":"Community message"}
-          </div>
-          <div class="meta">
-            Sender: ${escapeHTML(message.sender_id)}<br>
-            ${escapeHTML(date)}
-          </div>
-        </div>
-        <span class="status">${message.is_pinned?"PINNED":"NORMAL"}</span>
-      </div>
+   <div class="actions">
+    <button onclick="togglePin('${m.id}',${!m.is_pinned})">
+     ${m.is_pinned?"Unpin":"Pin Message"}
+    </button>
+    <button class="danger" onclick="deleteMessage('${m.id}')">Delete Message</button>
+   </div>`;
 
-      <div class="message">${escapeHTML(message.message || (message.poll_id?"Poll attachment":""))}</div>
-
-      <div class="actions">
-        <button onclick="togglePin('${message.id}',${!message.is_pinned})">
-          ${message.is_pinned?"Unpin":"Pin Message"}
-        </button>
-        <button class="danger" onclick="deleteMessage('${message.id}')">
-          Delete Message
-        </button>
-      </div>
-    `;
-
-    container.appendChild(card);
-  });
+  box.appendChild(card);
+ });
 }
 
 async function togglePin(id,pinned){
-  const {error}=await db
-    .from("vlx_community_messages")
-    .update({is_pinned:pinned})
-    .eq("id",id);
+ const {error}=await db.from("vlx_community_messages")
+  .update({is_pinned:pinned}).eq("id",id);
 
-  if(error){
-    notify(error.message,"error");
-    return;
-  }
-
-  notify(pinned?"Message pinned.":"Message unpinned.");
-  await loadMessages();
+ if(error){notify(error.message,"error");return;}
+ notify(pinned?"Message pinned.":"Message unpinned.");
+ await loadMessages();
 }
 
 async function deleteMessage(id){
-  if(!confirm("Delete this community message permanently?")) return;
+ if(!confirm("Permanently delete this message?"))return;
 
-  const {error}=await db
-    .from("vlx_community_messages")
-    .delete()
-    .eq("id",id);
+ const {error}=await db.from("vlx_community_messages")
+  .delete().eq("id",id);
 
-  if(error){
-    notify(error.message,"error");
-    return;
-  }
-
-  notify("Message deleted.");
-  await loadMessages();
+ if(error){notify(error.message,"error");return;}
+ notify("Message deleted.");
+ await loadMessages();
 }
 
 initialize();
 </script>
-
 </body>
 </html>
