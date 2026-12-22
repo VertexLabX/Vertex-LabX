@@ -40,6 +40,10 @@ textarea{min-height:85px;resize:vertical}
 .success{color:var(--green)}
 .hidden{display:none!important}
 #chatStatus{overflow-wrap:anywhere}
+.result-row{margin:12px 0}
+.result-top{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.result-bar{height:8px;background:#101012;border-radius:10px;margin-top:6px;overflow:hidden}
+.result-fill{height:100%;background:var(--green);border-radius:10px}
 footer{text-align:center;color:#666;font-size:12px;padding:30px}
 @media(max-width:600px){body{padding:11px}.panel{padding:13px}}
 </style>
@@ -140,6 +144,7 @@ const $=id=>document.getElementById(id);
 let currentUser=null;
 let currentRole=null;
 let loading=false;
+let refreshTimer=null;
 
 function status(text,type=''){
   $('chatStatus').textContent=text;
@@ -183,7 +188,7 @@ async function initialize(){
 
     if(profileError)throw profileError;
 
-    if(!profile||!['member','admin'].includes(profile.role)){
+    if(!profile||!['member','admin','owner'].includes(profile.role)){
       status('Member access required.','error');
       $('pollCreatePanel').classList.add('hidden');
       return;
@@ -193,13 +198,9 @@ async function initialize(){
     $('profileInfo').textContent=
       'Logged in as '+(profile.display_name||'Member');
 
-    // Current poll creation policy permits members only.
-    if(currentRole!=='member'){
-      $('pollCreatePanel').classList.add('hidden');
-    }
-
     await loadMessages();
-    setInterval(loadMessages,7000);
+
+    refreshTimer=setInterval(loadMessages,7000);
 
   }catch(error){
     status('Access error: '+error.message,'error');
@@ -252,7 +253,6 @@ async function loadMessages(){
       list.appendChild(card);
     }
 
-    list.scrollTop=list.scrollHeight;
     status('Community active · '+messages.length+' messages loaded.');
 
   }catch(error){
@@ -265,7 +265,7 @@ async function loadMessages(){
 async function renderPoll(container,pollId){
   const {data:poll,error}=await db
     .from('vlx_polls')
-    .select('id,question,status,allow_multiple,closes_at,created_at')
+    .select('id,question,status,allow_multiple,show_results,closes_at,created_at')
     .eq('id',pollId)
     .maybeSingle();
 
@@ -348,6 +348,59 @@ async function renderPoll(container,pollId){
   if(voted.size){
     container.appendChild(makeElement('p','success','You have voted in this poll.'));
   }
+
+  if(poll.show_results||!isOpen||currentRole==='admin'||currentRole==='owner'){
+    await renderPollResults(container,pollId);
+  }else{
+    container.appendChild(makeElement('p','muted',
+      'Poll results are hidden until the poll creator releases them or the poll closes.'));
+  }
+}
+
+async function renderPollResults(container,pollId){
+  const {data:results,error}=await db.rpc(
+    'vlx_get_poll_results',
+    {p_poll_id:pollId}
+  );
+
+  if(error){
+    container.appendChild(makeElement('p','error',
+      'Results unavailable: '+error.message));
+    return;
+  }
+
+  const section=makeElement('div','');
+  section.appendChild(makeElement('h3','','Poll Results'));
+
+  const total=(results||[]).reduce(
+    (sum,item)=>sum+Number(item.vote_count||0),0
+  );
+
+  section.appendChild(makeElement('p','muted',
+    'Total votes: '+total));
+
+  (results||[]).forEach(item=>{
+    const count=Number(item.vote_count||0);
+    const percent=total?Math.round(count/total*100):0;
+
+    const row=makeElement('div','result-row');
+    const top=makeElement('div','result-top');
+
+    top.append(
+      makeElement('span','',item.option_text),
+      makeElement('span','',count+' votes · '+percent+'%')
+    );
+
+    const bar=makeElement('div','result-bar');
+    const fill=makeElement('div','result-fill');
+    fill.style.width=percent+'%';
+    bar.appendChild(fill);
+
+    row.append(top,bar);
+    section.appendChild(row);
+  });
+
+  container.appendChild(section);
 }
 
 async function submitVote(poll,options,form,button){
@@ -359,7 +412,7 @@ async function submitVote(poll,options,form,button){
 
     if(!selected.length)throw new Error('Select at least one option.');
 
-    if(!poll.allow_multiple&&selected.length>1){
+    if(!poll.allow_multiple&&selected.length!==1){
       throw new Error('Select only one option.');
     }
 
@@ -368,27 +421,14 @@ async function submitVote(poll,options,form,button){
       throw new Error('Invalid poll option.');
     }
 
-    // Remove the member's previous choices before saving the new choices.
-    const {error:deleteError}=await db
-      .from('vlx_poll_votes')
-      .delete()
-      .eq('poll_id',poll.id)
-      .eq('user_id',currentUser.id);
+    const {error}=await db.rpc('vlx_cast_poll_vote',{
+      p_poll_id:poll.id,
+      p_option_ids:selected
+    });
 
-    if(deleteError)throw deleteError;
+    if(error)throw error;
 
-    const rows=selected.map(optionId=>({
-      poll_id:poll.id,
-      option_id:optionId,
-      user_id:currentUser.id
-    }));
-
-    const {error:insertError}=await db
-      .from('vlx_poll_votes')
-      .insert(rows);
-
-    if(insertError)throw insertError;
-
+    status('Your vote has been saved.','success');
     await loadMessages();
 
   }catch(error){
@@ -400,7 +440,7 @@ async function submitVote(poll,options,form,button){
 
 $('sendBtn').addEventListener('click',async()=>{
   const text=$('messageInput').value.trim();
-  if(!text)return;
+  if(!text||!currentUser)return;
 
   $('sendBtn').disabled=true;
 
@@ -448,6 +488,11 @@ $('createPollBtn').addEventListener('click',async()=>{
   const question=$('pollQuestion').value.trim();
   const optionInputs=$$('poll-option-input');
   const options=optionInputs.map(x=>x.value.trim()).filter(Boolean);
+
+  if(!currentUser){
+    pollStatus('Login required.','error');
+    return;
+  }
 
   if(!question){
     pollStatus('Enter a poll question.','error');
@@ -523,10 +568,12 @@ $('createPollBtn').addEventListener('click',async()=>{
     await loadMessages();
 
   }catch(error){
-    pollStatus('Poll creation failed: '+error.message,'error');
-    if(createdPollId){
-      pollStatus('Poll was created but may not have appeared in the feed. Check the database before retrying.','error');
-    }
+    pollStatus(
+      createdPollId
+        ?'Poll created, but publishing to the feed failed. Check the database before retrying.'
+        :'Poll creation failed: '+error.message,
+      'error'
+    );
   }finally{
     $('createPollBtn').disabled=false;
   }
@@ -535,6 +582,7 @@ $('createPollBtn').addEventListener('click',async()=>{
 $('refreshBtn').addEventListener('click',loadMessages);
 
 $('logoutBtn').addEventListener('click',async()=>{
+  if(refreshTimer)clearInterval(refreshTimer);
   await db.auth.signOut();
   location.replace('member.html');
 });
