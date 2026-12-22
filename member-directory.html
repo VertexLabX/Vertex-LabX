@@ -22,7 +22,6 @@ header{min-height:68px;border-bottom:1px solid var(--line);display:flex;align-it
 .container{width:min(900px,90%);margin:40px auto}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;margin-bottom:18px}
 h1{font-size:26px;margin:0 0 10px}
-h2{font-size:20px;margin:0 0 18px}
 p{color:var(--muted);line-height:1.6}
 button,.btn{background:var(--panel2);border:1px solid var(--line);color:white;padding:11px 16px;border-radius:8px;cursor:pointer;font:inherit;text-decoration:none}
 button:hover,.btn:hover{border-color:#888}
@@ -33,11 +32,12 @@ input:focus{outline:1px solid var(--accent)}
 .stat{background:var(--panel2);border:1px solid var(--line);padding:15px 20px;border-radius:9px}
 .stat strong{font-size:23px;display:block;margin-top:6px}
 .stat small{color:var(--muted)}
-.member{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px;margin-top:10px;background:#111113;border:1px solid var(--line);border-radius:9px}
+.member{display:flex;align-items:center;gap:14px;padding:14px;margin-top:10px;background:#111113;border:1px solid var(--line);border-radius:9px}
+.member-avatar{width:54px;height:54px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#252529;border:1px solid #444}
+.member-main{flex:1;min-width:0}
 .member-name{font-weight:bold;overflow-wrap:anywhere}
 .member-code{color:var(--muted);font-size:13px;margin-top:6px}
-.member-number{color:var(--accent);font-size:12px}
-.member-main{flex:1;min-width:0}
+.member-number{color:var(--accent);font-size:12px;white-space:nowrap}
 .view-profile{white-space:nowrap}
 #message{color:var(--muted);font-size:13px;min-height:20px;overflow-wrap:anywhere}
 .empty{text-align:center;padding:35px 10px;color:var(--muted)}
@@ -48,10 +48,14 @@ input:focus{outline:1px solid var(--accent)}
 .detail-item strong{overflow-wrap:anywhere}
 .active-label{color:var(--green)}
 .profile-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.profile-avatar-wrap{text-align:center;padding:18px 0 8px}
+.profile-avatar{width:120px;height:120px;border-radius:50%;object-fit:cover;background:#252529;border:2px solid var(--line)}
+.profile-avatar-name{font-size:19px;font-weight:bold;margin-top:12px}
 .hidden{display:none!important}
 @media(max-width:600px){
 header{padding:12px 5%}.panel{padding:18px}h1{font-size:23px}
-.member{align-items:flex-start;flex-wrap:wrap}
+.member{gap:10px;flex-wrap:wrap}
+.member-avatar{width:46px;height:46px}
 .view-profile{width:100%}
 }
 </style>
@@ -91,6 +95,11 @@ autocomplete="off">
 <button id="backBtn">← Back to Directory</button>
 </div>
 
+<div class="profile-avatar-wrap">
+<img id="profileAvatar" class="profile-avatar" alt="Member profile picture">
+<div id="profileAvatarName" class="profile-avatar-name">Loading...</div>
+</div>
+
 <p>Public membership information.</p>
 
 <div class="profile-detail">
@@ -125,8 +134,20 @@ const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const $=id=>document.getElementById(id);
+const BUCKET="profile-photos";
+
 let members=[];
 let busy=false;
+
+const DEFAULT_AVATAR=
+"data:image/svg+xml;charset=UTF-8,"+
+encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<rect width="120" height="120" rx="60" fill="#252529"/>
+<circle cx="60" cy="43" r="22" fill="#777780"/>
+<path d="M18 112c2-27 18-40 42-40s40 13 42 40" fill="#777780"/>
+</svg>
+`);
 
 function setMessage(text){
 $("message").textContent=text;
@@ -149,6 +170,23 @@ if(Number.isNaN(date.getTime()))return "Not available";
 return date.toLocaleDateString(undefined,{
 year:"numeric",month:"long",day:"numeric"
 });
+}
+
+function getAvatarUrl(path){
+if(!path)return DEFAULT_AVATAR;
+
+const {data}=db.storage.from(BUCKET).getPublicUrl(path);
+return data?.publicUrl||DEFAULT_AVATAR;
+}
+
+function createAvatar(path,className){
+const img=document.createElement("img");
+img.className=className;
+img.alt="Member profile picture";
+img.loading="lazy";
+img.src=getAvatarUrl(path);
+img.onerror=()=>{img.onerror=null;img.src=DEFAULT_AVATAR};
+return img;
 }
 
 function renderMembers(){
@@ -176,6 +214,8 @@ return;
 filtered.forEach((member,index)=>{
 const card=document.createElement("div");
 card.className="member";
+
+card.appendChild(createAvatar(member.avatar_url,"member-avatar"));
 
 const identity=document.createElement("div");
 identity.className="member-main";
@@ -211,6 +251,8 @@ showProfileSection();
 $("profileName").textContent="Loading...";
 $("profileCode").textContent="—";
 $("profileSince").textContent="—";
+$("profileAvatarName").textContent="Loading...";
+$("profileAvatar").src=DEFAULT_AVATAR;
 $("profileMessage").textContent="Loading profile...";
 
 try{
@@ -224,7 +266,11 @@ const profile=data?.[0];
 
 if(!profile)throw new Error("Member profile not found.");
 
-$("profileName").textContent=profile.display_name||"Unnamed Member";
+const name=profile.display_name||"Unnamed Member";
+
+$("profileName").textContent=name;
+$("profileAvatarName").textContent=name;
+$("profileAvatar").src=getAvatarUrl(profile.avatar_url);
 $("profileCode").textContent=profile.member_code||"—";
 $("profileStatus").textContent="Active";
 $("profileSince").textContent=formatDate(profile.created_at);
@@ -232,6 +278,8 @@ $("profileMessage").textContent="Vertex LabX Member";
 }catch(error){
 console.error(error);
 $("profileName").textContent="Unavailable";
+$("profileAvatarName").textContent="Unavailable";
+$("profileAvatar").src=DEFAULT_AVATAR;
 $("profileCode").textContent="—";
 $("profileStatus").textContent="—";
 $("profileSince").textContent="—";
@@ -261,7 +309,8 @@ if(error)throw error;
 
 members=(data||[]).map(member=>({
 display_name:member.display_name,
-member_code:member.member_code
+member_code:member.member_code,
+avatar_url:member.avatar_url
 }));
 
 renderMembers();
