@@ -495,13 +495,28 @@ async function openCase(id){
     const name = document.createElement('p');
     name.textContent = file.file_name;
 
-    const link = document.createElement('a');
-    link.href = file.signed_url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = 'View / Download';
+    const type = String(file.file_type || '').toLowerCase();
 
-    wrapper.append(name,link);
+if(type.startsWith('image/')){
+  const img = document.createElement('img');
+  img.src = file.signed_url;
+  img.alt = file.file_name;
+  img.style.display = 'block';
+  img.style.maxWidth = '100%';
+  img.style.maxHeight = '350px';
+  img.style.objectFit = 'contain';
+  img.style.margin = '10px 0';
+  img.style.borderRadius = '8px';
+  wrapper.appendChild(img);
+}
+
+const link = document.createElement('a');
+link.href = file.signed_url;
+link.target = '_blank';
+link.rel = 'noopener noreferrer';
+link.textContent = 'View / Download';
+
+wrapper.append(name,link);
     container.appendChild(wrapper);
   });
 }
