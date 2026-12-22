@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
 <title>Notification Control | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -20,9 +21,9 @@ input,textarea,select{width:100%;padding:12px;background:#202023;color:white;bor
 textarea{min-height:100px;resize:vertical}
 button{padding:12px 17px;background:white;color:black;border:0;border-radius:7px;font-weight:700;cursor:pointer;margin-top:18px}
 button:disabled{opacity:.5}
-#notice{display:none;padding:13px;margin-top:15px;border-radius:8px;overflow-wrap:anywhere}
-.error{display:block!important;background:#351c1c;color:#ffaaaa}
-.ok{display:block!important;background:#183324;color:#9be6b7}
+#notice{display:block;padding:13px;margin-top:15px;border-radius:8px;overflow-wrap:anywhere;background:#202023;color:#ddd}
+#notice.error{background:#351c1c;color:#ffaaaa}
+#notice.ok{background:#183324;color:#9be6b7}
 .small{font-size:12px;color:var(--muted);margin-top:8px}
 </style>
 </head>
@@ -30,15 +31,17 @@ button:disabled{opacity:.5}
 
 <header>
  <div class="logo">VERTEX <span>LABX</span></div>
- <button onclick="location.href='admin.html'">Dashboard</button>
+ <button type="button" onclick="location.href='admin.html'">Dashboard</button>
 </header>
 
 <div class="container">
  <h1>Notification Control</h1>
  <div class="small">Send notifications to community members.</div>
- <div id="notice"></div>
+
+ <div id="notice">Initializing...</div>
 
  <div class="panel">
+
   <label>Recipient</label>
   <select id="recipient">
    <option value="all">All Members</option>
@@ -61,128 +64,179 @@ button:disabled{opacity:.5}
   <label>Target Link (optional)</label>
   <input id="link" placeholder="community.html">
 
-  <button id="sendBtn" type="button">Send Notification</button>
+  <button type="button" id="sendBtn" onclick="sendNotification()">
+   Send Notification
+  </button>
+
  </div>
 </div>
 
 <script>
-(async function(){
+const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 
-const URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
-const KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
-const db=window.supabase.createClient(URL,KEY);
+let db=null;
+let adminReady=false;
 
-const notice=document.getElementById("notice");
-const btn=document.getElementById("sendBtn");
-const recipient=document.getElementById("recipient");
-
-function show(message,type){
- notice.textContent=message;
- notice.className=type;
- notice.style.display="block";
+function show(message,type=""){
+ const box=document.getElementById("notice");
+ box.textContent=message;
+ box.className=type;
+ box.style.display="block";
 }
 
-try{
- show("Checking admin access...","ok");
-
- const {data:{session},error:authError}=await db.auth.getSession();
- if(authError)throw authError;
- if(!session){
-  show("No active login. Please login first.","error");
-  btn.disabled=true;
-  return;
- }
-
- const {data:profile,error:profileError}=await db.from("profiles")
-  .select("role")
-  .eq("id",session.user.id)
-  .single();
-
- if(profileError)throw profileError;
-
- const role=String(profile.role||"").trim().toLowerCase();
- if(!["admin","owner"].includes(role)){
-  show("Admin access required.","error");
-  btn.disabled=true;
-  return;
- }
-
- const {data:members,error:memberError}=await db.from("profiles")
-  .select("id,display_name")
-  .eq("role","member")
-  .order("display_name");
-
- if(memberError)throw memberError;
-
- (members||[]).forEach(m=>{
-  const option=document.createElement("option");
-  option.value=m.id;
-  option.textContent=m.display_name||"Member";
-  recipient.appendChild(option);
- });
-
- show("Ready. "+(members||[]).length+" members loaded.","ok");
-
-}catch(error){
- show("SETUP ERROR: "+error.message,"error");
- btn.disabled=true;
-}
-
-btn.addEventListener("click",async function(){
-
- show("Button clicked. Processing...","ok");
- btn.disabled=true;
- btn.textContent="Sending...";
+async function initialize(){
 
  try{
-  const title=document.getElementById("title").value.trim();
-  const message=document.getElementById("message").value.trim();
-  const type=document.getElementById("type").value;
-  const link=document.getElementById("link").value.trim();
-  const selected=recipient.value;
 
-  if(!title||!message)throw new Error("Title and message are required.");
+  if(!window.supabase){
+   throw new Error("Supabase library could not load.");
+  }
 
-  let query=db.from("profiles").select("id").eq("role","member");
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-  if(selected!=="all")query=query.eq("id",selected);
+  const {data:{session},error:authError}=await db.auth.getSession();
 
-  const {data:members,error:readError}=await query;
+  if(authError)throw authError;
 
-  if(readError)throw new Error("Member loading failed: "+readError.message);
-  if(!members||members.length===0)throw new Error("No recipients found.");
+  if(!session){
+   throw new Error("Please login to your admin account first.");
+  }
 
-  const rows=members.map(m=>({
-   user_id:m.id,
+  const {data:profile,error:profileError}=await db
+   .from("profiles")
+   .select("role")
+   .eq("id",session.user.id)
+   .single();
+
+  if(profileError)throw profileError;
+
+  const role=String(profile.role||"").trim().toLowerCase();
+
+  if(!["admin","owner"].includes(role)){
+   throw new Error("Admin access required.");
+  }
+
+  const {data:members,error:memberError}=await db
+   .from("profiles")
+   .select("id,display_name")
+   .eq("role","member")
+   .order("display_name");
+
+  if(memberError)throw memberError;
+
+  const select=document.getElementById("recipient");
+
+  (members||[]).forEach(member=>{
+   const option=document.createElement("option");
+   option.value=member.id;
+   option.textContent=member.display_name||"Member";
+   select.appendChild(option);
+  });
+
+  adminReady=true;
+  show("Ready. "+members.length+" members loaded.","ok");
+
+ }catch(error){
+  show("INITIALIZATION ERROR: "+error.message,"error");
+ }
+
+}
+
+async function sendNotification(){
+
+ const btn=document.getElementById("sendBtn");
+
+ if(!adminReady){
+  show("Admin verification incomplete. Reload the page.","error");
+  return;
+ }
+
+ const title=document.getElementById("title").value.trim();
+ const message=document.getElementById("message").value.trim();
+ const type=document.getElementById("type").value;
+ const link=document.getElementById("link").value.trim();
+ const selected=document.getElementById("recipient").value;
+
+ if(!title||!message){
+  show("Please enter both title and message.","error");
+  return;
+ }
+
+ if(link&&!/^(https?:\/\/|\/|[a-zA-Z0-9_-]+\.html(?:[?#].*)?$)/.test(link)){
+  show("Invalid target link.","error");
+  return;
+ }
+
+ btn.disabled=true;
+ btn.textContent="Sending...";
+ show("Sending notification...");
+
+ try{
+
+  let query=db
+   .from("profiles")
+   .select("id")
+   .eq("role","member");
+
+  if(selected!=="all"){
+   query=query.eq("id",selected);
+  }
+
+  const {data:members,error:membersError}=await query;
+
+  if(membersError)throw new Error("Recipient error: "+membersError.message);
+
+  if(!members||members.length===0){
+   throw new Error("No recipients found.");
+  }
+
+  const rows=members.map(member=>({
+   user_id:member.id,
    title:title,
    body:message,
    notification_type:type,
    target_url:link||null
   }));
 
-  const {data,error:insertError}=await db
+  const {error:insertError}=await db
    .from("vlx_notifications")
-   .insert(rows)
-   .select("id");
+   .insert(rows);
 
-  if(insertError)throw new Error("DATABASE ERROR: "+insertError.message);
+  if(insertError){
+   throw new Error("Database rejected notification: "+insertError.message+
+    " (Code: "+insertError.code+")");
+  }
 
-  show("SUCCESS! "+data.length+" notification(s) sent.","ok");
+  show("SUCCESS: Notification sent to "+members.length+" member(s).","ok");
 
   document.getElementById("title").value="";
   document.getElementById("message").value="";
   document.getElementById("link").value="";
 
  }catch(error){
-  show("SEND FAILED: "+error.message,"error");
+
+  show("SEND ERROR: "+error.message,"error");
+
  }finally{
+
   btn.disabled=false;
   btn.textContent="Send Notification";
+
  }
 
+}
+
+window.addEventListener("error",function(event){
+ show("JAVASCRIPT ERROR: "+event.message,"error");
 });
 
-})();
+window.addEventListener("unhandledrejection",function(event){
+ show("ASYNC ERROR: "+(event.reason?.message||String(event.reason)),"error");
+});
+
+initialize();
 </script>
+
 </body>
 </html>
