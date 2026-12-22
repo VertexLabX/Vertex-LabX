@@ -1,0 +1,492 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Admin Game Control | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
+  --line:#303034;--text:#f5f5f5;--muted:#99999f;
+  --green:#55d69e;--red:#ff8585;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.container{max-width:1050px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+h1{font-size:23px;margin:0}
+h2{font-size:20px}
+h3{font-size:17px}
+.panel,.event{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:17px}
+input,textarea,select{width:100%;padding:11px;margin-top:7px;background:#101012;color:white;border:1px solid #39393f;border-radius:7px;font:inherit}
+textarea{min-height:100px;resize:vertical}
+label{font-size:13px;color:var(--muted)}
+.field{margin-top:14px}
+button,a{display:inline-block;background:var(--panel2);color:white;border:1px solid #45454b;border-radius:7px;padding:10px 13px;cursor:pointer;text-decoration:none;font:inherit}
+button:hover,a:hover{background:#343438}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.tag{display:inline-block;border:1px solid #555;border-radius:20px;padding:5px 9px;font-size:11px}
+.success{color:var(--green)}
+.error{color:var(--red)}
+.hidden{display:none!important}
+#status,#formStatus{overflow-wrap:anywhere}
+hr{border:0;border-top:1px solid var(--line);margin:17px 0}
+footer{text-align:center;color:#666;font-size:12px;padding:30px}
+@media(max-width:600px){body{padding:11px}.panel,.event{padding:13px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Admin Game Control Panel</p>
+  </div>
+  <div class="actions">
+    <a href="admin.html">Admin Dashboard</a>
+    <a href="game-zone.html">Public Game Zone</a>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Admin Access</h2>
+  <p id="profileInfo" class="muted">Verifying admin access...</p>
+  <p id="status" class="muted">Loading...</p>
+</section>
+
+<section class="panel hidden" id="createPanel">
+  <h2 id="formHeading">Create Game Event</h2>
+  <p class="muted">Create and configure a game event. Draft events remain private.</p>
+
+  <div class="field">
+    <label for="gameName">Game Name *</label>
+    <input id="gameName" maxlength="120" placeholder="Enter game name">
+  </div>
+
+  <div class="field">
+    <label for="tagline">Short Tagline *</label>
+    <input id="tagline" maxlength="250" placeholder="A short public description">
+  </div>
+
+  <div class="field">
+    <label for="cover">Cover Image URL</label>
+    <input id="cover" type="url" placeholder="https://example.com/image.jpg">
+  </div>
+
+  <div class="field">
+    <label for="rules">Game Rules</label>
+    <textarea id="rules" placeholder="Write the complete game rules..."></textarea>
+  </div>
+
+  <div class="field">
+    <label for="scoring">Scoring System (JSON)</label>
+    <textarea id="scoring" placeholder='{"description":"Scoring details","points":{}}'></textarea>
+  </div>
+
+  <div class="field">
+    <label for="config">Game Configuration (JSON)</label>
+    <textarea id="config" placeholder='{"interface_type":"standard"}'></textarea>
+  </div>
+
+  <div class="field">
+    <label for="interfaceType">Interface Type</label>
+    <select id="interfaceType">
+      <option value="standard">Standard</option>
+      <option value="quiz">Quiz</option>
+      <option value="poll">Poll / Voting</option>
+      <option value="team">Team Game</option>
+      <option value="puzzle">Puzzle / Logic</option>
+      <option value="timed">Timed Challenge</option>
+      <option value="multiplayer">Multiplayer</option>
+      <option value="submission">Submission Based</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="registrationEnabled">Registration</label>
+    <select id="registrationEnabled">
+      <option value="true">Enabled</option>
+      <option value="false">Disabled</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="maxPlayers">Maximum Participants (optional)</label>
+    <input id="maxPlayers" type="number" min="1" placeholder="Leave empty for unlimited">
+  </div>
+
+  <div class="field">
+    <label for="registrationDeadline">Registration Deadline (optional)</label>
+    <input id="registrationDeadline" type="datetime-local">
+  </div>
+
+  <div class="field">
+    <label for="startsAt">Start Date & Time</label>
+    <input id="startsAt" type="datetime-local">
+  </div>
+
+  <div class="field">
+    <label for="endsAt">End Date & Time</label>
+    <input id="endsAt" type="datetime-local">
+  </div>
+
+  <div class="actions">
+    <button id="saveDraftBtn">Save as Draft</button>
+    <button id="publishBtn">Publish Event</button>
+    <button id="cancelEditBtn" class="hidden">Cancel Edit</button>
+  </div>
+
+  <p id="formStatus" class="muted"></p>
+</section>
+
+<section class="panel hidden" id="eventsPanel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2>Manage Game Events</h2>
+    <button id="newEventBtn">+ New Event</button>
+  </div>
+  <div id="eventList" class="grid"></div>
+</section>
+
+</div>
+
+<footer>VERTEX LABX · VERITAS IN VERTEX</footer>
+
+<script>
+const SUPABASE_URL='https://xnwnzhhtziejtnxtvfay.supabase.co';
+const SUPABASE_KEY='sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+let currentUser=null;
+let events=[];
+let editingId=null;
+let busy=false;
+
+function setStatus(text,type=''){
+  $('status').textContent=text;
+  $('status').className='muted '+type;
+}
+
+function setFormStatus(text,type=''){
+  $('formStatus').textContent=text;
+  $('formStatus').className='muted '+type;
+}
+
+function el(tag,text,className){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(className)node.className=className;
+  return node;
+}
+
+function dateForInput(value){
+  if(!value)return '';
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return '';
+  const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);
+  return local.toISOString().slice(0,16);
+}
+
+function dateToISO(id){
+  const value=$(id).value;
+  return value?new Date(value).toISOString():null;
+}
+
+function parseJSON(id,defaultValue){
+  const value=$(id).value.trim();
+  if(!value)return defaultValue;
+  return JSON.parse(value);
+}
+
+async function initialize(){
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error)throw error;
+
+    if(!data.session){
+      location.replace('member.html');
+      return;
+    }
+
+    currentUser=data.session.user;
+
+    const {data:profile,error:profileError}=await db
+      .from('profiles')
+      .select('id,display_name,role')
+      .eq('id',currentUser.id)
+      .maybeSingle();
+
+    if(profileError)throw profileError;
+
+    if(!profile||!['admin','owner'].includes(profile.role)){
+      setStatus('Admin access required.','error');
+      return;
+    }
+
+    $('profileInfo').textContent=
+      'Authorized: '+(profile.display_name||profile.role);
+
+    $('createPanel').classList.remove('hidden');
+    $('eventsPanel').classList.remove('hidden');
+
+    await loadEvents();
+
+  }catch(error){
+    setStatus('Access verification failed: '+error.message,'error');
+  }
+}
+
+async function loadEvents(){
+  setStatus('Loading events...');
+  $('eventList').replaceChildren();
+
+  const {data,error}=await db
+    .from('vlx_game_events')
+    .select('*')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    setStatus('Could not load events: '+error.message,'error');
+    return;
+  }
+
+  events=data||[];
+
+  if(!events.length){
+    $('eventList').appendChild(el('p','No events created yet.','muted'));
+    setStatus('No game events yet.');
+    return;
+  }
+
+  events.forEach(event=>{
+    const card=el('article',undefined,'event');
+    card.appendChild(el('span',event.status.replaceAll('_',' ').toUpperCase(),'tag'));
+    card.appendChild(el('h3',event.game_name));
+    card.appendChild(el('p',event.tagline||'No tagline','muted'));
+    card.appendChild(el('p','Interface: '+(event.interface_type||'standard'),'muted'));
+    card.appendChild(el('p','Created: '+new Date(event.created_at).toLocaleString(),'muted'));
+
+    const actions=el('div',undefined,'actions');
+
+    const edit=el('button','Edit');
+    edit.addEventListener('click',()=>editEvent(event.id));
+    actions.appendChild(edit);
+
+    const statuses=[
+      ['draft','Set Draft'],
+      ['published','Publish'],
+      ['registration_closed','Close Registration'],
+      ['live','Start / Set Live'],
+      ['paused','Pause'],
+      ['completed','Complete']
+    ];
+
+    const select=document.createElement('select');
+    select.style.maxWidth='100%';
+
+    statuses.forEach(([value,label])=>{
+      const option=document.createElement('option');
+      option.value=value;
+      option.textContent=label;
+      option.selected=value===event.status;
+      select.appendChild(option);
+    });
+
+    const update=el('button','Update Status');
+    update.addEventListener('click',()=>updateStatus(event.id,select.value));
+    actions.append(select,update);
+
+    card.appendChild(actions);
+    $('eventList').appendChild(card);
+  });
+
+  setStatus(events.length+' event(s) loaded.');
+}
+
+function getFormData(status){
+  const name=$('gameName').value.trim();
+  const tagline=$('tagline').value.trim();
+
+  if(!name)throw new Error('Game name is required.');
+  if(!tagline)throw new Error('Tagline is required.');
+
+  const maxValue=$('maxPlayers').value.trim();
+  const maxPlayers=maxValue?Number(maxValue):null;
+
+  if(maxPlayers!==null&&(!Number.isInteger(maxPlayers)||maxPlayers<1)){
+    throw new Error('Maximum participants must be a positive whole number.');
+  }
+
+  const registrationDeadline=dateToISO('registrationDeadline');
+  const startsAt=dateToISO('startsAt');
+  const endsAt=dateToISO('endsAt');
+
+  if(startsAt&&endsAt&&new Date(endsAt)<=new Date(startsAt)){
+    throw new Error('End date must be after the start date.');
+  }
+
+  if(registrationDeadline&&startsAt&&new Date(registrationDeadline)>new Date(startsAt)){
+    throw new Error('Registration deadline cannot be after the start date.');
+  }
+
+  return {
+    game_name:name,
+    tagline,
+    cover_image_url:$('cover').value.trim()||null,
+    rules:$('rules').value.trim(),
+    scoring_system:parseJSON('scoring',{}),
+    game_config:parseJSON('config',{}),
+    interface_type:$('interfaceType').value,
+    registration_enabled:$('registrationEnabled').value==='true',
+    max_players:maxPlayers,
+    registration_deadline:registrationDeadline,
+    starts_at:startsAt,
+    ends_at:endsAt,
+    status
+  };
+}
+
+async function saveEvent(status){
+  if(busy)return;
+  busy=true;
+
+  $('saveDraftBtn').disabled=true;
+  $('publishBtn').disabled=true;
+
+  try{
+    setFormStatus('Saving event...');
+    const payload=getFormData(status);
+
+    let result;
+
+    if(editingId){
+      result=await db
+        .from('vlx_game_events')
+        .update(payload)
+        .eq('id',editingId)
+        .select('id')
+        .single();
+    }else{
+      payload.created_by=currentUser.id;
+      result=await db
+        .from('vlx_game_events')
+        .insert(payload)
+        .select('id')
+        .single();
+    }
+
+    if(result.error)throw result.error;
+
+    setFormStatus(
+      editingId?'Event updated successfully.':'Event created successfully.',
+      'success'
+    );
+
+    resetForm();
+    await loadEvents();
+
+  }catch(error){
+    setFormStatus('Save failed: '+error.message,'error');
+  }finally{
+    busy=false;
+    $('saveDraftBtn').disabled=false;
+    $('publishBtn').disabled=false;
+  }
+}
+
+function editEvent(id){
+  const event=events.find(item=>item.id===id);
+  if(!event)return;
+
+  editingId=id;
+
+  $('formHeading').textContent='Edit Game Event';
+  $('gameName').value=event.game_name||'';
+  $('tagline').value=event.tagline||'';
+  $('cover').value=event.cover_image_url||'';
+  $('rules').value=event.rules||'';
+  $('scoring').value=JSON.stringify(event.scoring_system||{},null,2);
+  $('config').value=JSON.stringify(event.game_config||{},null,2);
+  $('interfaceType').value=event.interface_type||'standard';
+  $('registrationEnabled').value=String(event.registration_enabled);
+  $('maxPlayers').value=event.max_players??'';
+  $('registrationDeadline').value=dateForInput(event.registration_deadline);
+  $('startsAt').value=dateForInput(event.starts_at);
+  $('endsAt').value=dateForInput(event.ends_at);
+
+  $('saveDraftBtn').textContent='Save Changes';
+  $('publishBtn').textContent='Save & Publish';
+  $('cancelEditBtn').classList.remove('hidden');
+
+  $('createPanel').scrollIntoView({behavior:'smooth'});
+  setFormStatus('Editing: '+event.game_name);
+}
+
+function resetForm(){
+  editingId=null;
+  $('formHeading').textContent='Create Game Event';
+  $('gameName').value='';
+  $('tagline').value='';
+  $('cover').value='';
+  $('rules').value='';
+  $('scoring').value='';
+  $('config').value='';
+  $('interfaceType').value='standard';
+  $('registrationEnabled').value='true';
+  $('maxPlayers').value='';
+  $('registrationDeadline').value='';
+  $('startsAt').value='';
+  $('endsAt').value='';
+  $('saveDraftBtn').textContent='Save as Draft';
+  $('publishBtn').textContent='Publish Event';
+  $('cancelEditBtn').classList.add('hidden');
+}
+
+async function updateStatus(id,newStatus){
+  if(!confirm('Change this event status to '+newStatus.replaceAll('_',' ')+'?'))return;
+
+  const {error}=await db
+    .from('vlx_game_events')
+    .update({status:newStatus})
+    .eq('id',id);
+
+  if(error){
+    setStatus('Status update failed: '+error.message,'error');
+    return;
+  }
+
+  setStatus('Event status updated.','success');
+  await loadEvents();
+}
+
+$('saveDraftBtn').addEventListener('click',()=>saveEvent('draft'));
+$('publishBtn').addEventListener('click',()=>saveEvent('published'));
+$('cancelEditBtn').addEventListener('click',()=>{
+  resetForm();
+  setFormStatus('Editing cancelled.');
+});
+$('newEventBtn').addEventListener('click',()=>{
+  resetForm();
+  $('createPanel').scrollIntoView({behavior:'smooth'});
+});
+$('logoutBtn').addEventListener('click',async()=>{
+  await db.auth.signOut();
+  location.replace('member.html');
+});
+
+db.auth.onAuthStateChange(event=>{
+  if(event==='SIGNED_OUT')location.replace('member.html');
+});
+
+initialize();
+</script>
+</body>
+</html>
