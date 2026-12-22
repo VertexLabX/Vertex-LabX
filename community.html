@@ -1,0 +1,549 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Community | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
+  --line:#303034;--text:#f5f5f5;--muted:#99999f;
+  --green:#55d69e;--red:#ff8585;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.container{max-width:900px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+h1{font-size:23px;margin:0}
+h2{font-size:19px}
+button,a{background:var(--panel2);color:white;border:1px solid #45454b;border-radius:7px;padding:10px 13px;cursor:pointer;text-decoration:none;font:inherit}
+button:hover,a:hover{background:#343438}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;margin-top:17px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+input,textarea,select{width:100%;padding:12px;margin-top:8px;background:#101012;color:white;border:1px solid #39393f;border-radius:7px;font:inherit}
+textarea{min-height:85px;resize:vertical}
+.field{margin-top:14px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.chat-list{display:flex;flex-direction:column;gap:12px;margin-top:15px}
+.message{background:var(--panel2);border:1px solid var(--line);padding:14px;border-radius:10px;overflow-wrap:anywhere}
+.message-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.message-body{white-space:pre-wrap;line-height:1.6;margin-top:10px}
+.poll-option{display:flex;gap:9px;align-items:center;margin:10px 0}
+.poll-option input{width:auto;margin:0}
+.poll-option label{overflow-wrap:anywhere}
+.tag{font-size:11px;color:var(--green);border:1px solid #356b55;border-radius:20px;padding:4px 8px}
+.error{color:var(--red)}
+.success{color:var(--green)}
+.hidden{display:none!important}
+#chatStatus{overflow-wrap:anywhere}
+footer{text-align:center;color:#666;font-size:12px;padding:30px}
+@media(max-width:600px){body{padding:11px}.panel{padding:13px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Member Community</p>
+  </div>
+  <div class="actions">
+    <a href="member.html">Dashboard</a>
+    <a href="member-game-zone.html">Game Zone</a>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Community Chatbox</h2>
+  <p class="muted" id="profileInfo">Verifying member access...</p>
+  <p class="muted" id="chatStatus">Loading...</p>
+</section>
+
+<section class="panel">
+  <h2>Write a Message</h2>
+  <textarea id="messageInput" maxlength="2000" placeholder="Share something with the community..."></textarea>
+  <div class="actions">
+    <button id="sendBtn">Send Message</button>
+    <button id="refreshBtn">Refresh Chat</button>
+  </div>
+</section>
+
+<section class="panel" id="pollCreatePanel">
+  <h2>Create a Poll</h2>
+  <p class="muted">Create a poll for community discussions or game-related decisions.</p>
+
+  <div class="field">
+    <label for="pollQuestion">Poll Question</label>
+    <input id="pollQuestion" maxlength="300" placeholder="Write your question">
+  </div>
+
+  <div class="field">
+    <label>Options</label>
+    <div id="pollOptions">
+      <input class="poll-option-input" maxlength="150" placeholder="Option 1">
+      <input class="poll-option-input" maxlength="150" placeholder="Option 2">
+    </div>
+    <div class="actions">
+      <button id="addOptionBtn">+ Add Option</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="pollType">Voting Type</label>
+    <select id="pollType">
+      <option value="false">Choose one option</option>
+      <option value="true">Choose multiple options</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="pollDuration">Poll Duration</label>
+    <select id="pollDuration">
+      <option value="24">24 hours</option>
+      <option value="48">48 hours</option>
+      <option value="72">3 days</option>
+      <option value="168">7 days</option>
+      <option value="0">No automatic deadline</option>
+    </select>
+  </div>
+
+  <div class="actions">
+    <button id="createPollBtn">Publish Poll</button>
+  </div>
+  <p class="muted" id="pollStatus"></p>
+</section>
+
+<section class="panel">
+  <h2>Community Feed</h2>
+  <p class="muted">Messages and polls from members appear here. The feed refreshes automatically.</p>
+  <div id="chatList" class="chat-list">
+    <p class="muted">Loading messages...</p>
+  </div>
+</section>
+
+</div>
+
+<footer>VERTEX LABX · VERITAS IN VERTEX</footer>
+
+<script>
+const SUPABASE_URL='https://xnwnzhhtziejtnxtvfay.supabase.co';
+const SUPABASE_KEY='sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+let currentUser=null;
+let currentRole=null;
+let loading=false;
+
+function status(text,type=''){
+  $('chatStatus').textContent=text;
+  $('chatStatus').className='muted '+type;
+}
+
+function pollStatus(text,type=''){
+  $('pollStatus').textContent=text;
+  $('pollStatus').className='muted '+type;
+}
+
+function makeElement(tag,className,text){
+  const el=document.createElement(tag);
+  if(className)el.className=className;
+  if(text!==undefined)el.textContent=text;
+  return el;
+}
+
+function formatTime(value){
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'':date.toLocaleString();
+}
+
+async function initialize(){
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error)throw error;
+
+    if(!data.session){
+      location.replace('member.html');
+      return;
+    }
+
+    currentUser=data.session.user;
+
+    const {data:profile,error:profileError}=await db
+      .from('profiles')
+      .select('id,display_name,role')
+      .eq('id',currentUser.id)
+      .maybeSingle();
+
+    if(profileError)throw profileError;
+
+    if(!profile||!['member','admin'].includes(profile.role)){
+      status('Member access required.','error');
+      $('pollCreatePanel').classList.add('hidden');
+      return;
+    }
+
+    currentRole=profile.role;
+    $('profileInfo').textContent=
+      'Logged in as '+(profile.display_name||'Member');
+
+    // Current poll creation policy permits members only.
+    if(currentRole!=='member'){
+      $('pollCreatePanel').classList.add('hidden');
+    }
+
+    await loadMessages();
+    setInterval(loadMessages,7000);
+
+  }catch(error){
+    status('Access error: '+error.message,'error');
+  }
+}
+
+async function loadMessages(){
+  if(!currentUser||loading)return;
+  loading=true;
+
+  try{
+    const {data:messages,error}=await db
+      .from('vlx_community_messages')
+      .select('id,sender_id,message,poll_id,message_type,is_pinned,created_at')
+      .order('created_at',{ascending:true})
+      .limit(100);
+
+    if(error)throw error;
+
+    const list=$('chatList');
+    list.replaceChildren();
+
+    if(!messages||messages.length===0){
+      list.appendChild(makeElement('p','muted','No messages yet. Start the conversation!'));
+      status('Community is ready.');
+      return;
+    }
+
+    for(const msg of messages){
+      const card=makeElement('article','message');
+
+      const top=makeElement('div','message-top');
+      const author=makeElement('span','muted',
+        msg.sender_id===currentUser.id?'You':'Member');
+      const time=makeElement('span','muted',formatTime(msg.created_at));
+
+      top.append(author,time);
+      card.appendChild(top);
+
+      if(msg.is_pinned){
+        card.appendChild(makeElement('p','tag','PINNED MESSAGE'));
+      }
+
+      if(msg.message_type==='poll'&&msg.poll_id){
+        await renderPoll(card,msg.poll_id);
+      }else{
+        card.appendChild(makeElement('div','message-body',msg.message||''));
+      }
+
+      list.appendChild(card);
+    }
+
+    list.scrollTop=list.scrollHeight;
+    status('Community active · '+messages.length+' messages loaded.');
+
+  }catch(error){
+    status('Could not load messages: '+error.message,'error');
+  }finally{
+    loading=false;
+  }
+}
+
+async function renderPoll(container,pollId){
+  const {data:poll,error}=await db
+    .from('vlx_polls')
+    .select('id,question,status,allow_multiple,closes_at,created_at')
+    .eq('id',pollId)
+    .maybeSingle();
+
+  if(error||!poll){
+    container.appendChild(makeElement('p','muted','This poll is unavailable.'));
+    return;
+  }
+
+  const {data:options,error:optionError}=await db
+    .from('vlx_poll_options')
+    .select('id,option_text,position')
+    .eq('poll_id',pollId)
+    .order('position',{ascending:true});
+
+  if(optionError){
+    container.appendChild(makeElement('p','error','Could not load poll options.'));
+    return;
+  }
+
+  const {data:votes,error:voteError}=await db
+    .from('vlx_poll_votes')
+    .select('option_id')
+    .eq('poll_id',pollId)
+    .eq('user_id',currentUser.id);
+
+  const voted=new Set((votes||[]).map(v=>v.option_id));
+  const expired=poll.closes_at&&new Date(poll.closes_at)<=new Date();
+  const isOpen=poll.status==='open'&&!expired;
+
+  container.appendChild(makeElement('span','tag',
+    isOpen?'POLL OPEN':'POLL CLOSED'));
+
+  container.appendChild(makeElement('h3','',poll.question));
+  container.appendChild(makeElement('p','muted',
+    poll.allow_multiple?'Select multiple options':'Select one option'));
+
+  if(poll.closes_at){
+    container.appendChild(makeElement('p','muted',
+      'Closes: '+formatTime(poll.closes_at)));
+  }
+
+  if(voteError){
+    container.appendChild(makeElement('p','error','Could not check your vote.'));
+  }
+
+  const form=makeElement('div','');
+  const inputType=poll.allow_multiple?'checkbox':'radio';
+  const groupName='poll-'+poll.id;
+
+  (options||[]).forEach(option=>{
+    const line=makeElement('div','poll-option');
+    const input=document.createElement('input');
+    input.type=inputType;
+    input.name=groupName;
+    input.value=option.id;
+    input.id=groupName+'-'+option.id;
+    input.checked=voted.has(option.id);
+    input.disabled=!isOpen||!!voteError;
+
+    const label=document.createElement('label');
+    label.htmlFor=input.id;
+    label.textContent=option.option_text;
+
+    line.append(input,label);
+    form.appendChild(line);
+  });
+
+  container.appendChild(form);
+
+  const voteButton=makeElement('button','',
+    voted.size?'Update Vote':'Submit Vote');
+
+  voteButton.disabled=!isOpen||!!voteError||!options?.length;
+  voteButton.addEventListener('click',()=>submitVote(
+    poll,options,form,voteButton
+  ));
+
+  container.appendChild(voteButton);
+
+  if(voted.size){
+    container.appendChild(makeElement('p','success','You have voted in this poll.'));
+  }
+}
+
+async function submitVote(poll,options,form,button){
+  button.disabled=true;
+  button.textContent='Submitting...';
+
+  try{
+    const selected=[...form.querySelectorAll('input:checked')].map(x=>x.value);
+
+    if(!selected.length)throw new Error('Select at least one option.');
+
+    if(!poll.allow_multiple&&selected.length>1){
+      throw new Error('Select only one option.');
+    }
+
+    const validIds=new Set(options.map(o=>o.id));
+    if(selected.some(id=>!validIds.has(id))){
+      throw new Error('Invalid poll option.');
+    }
+
+    // Remove the member's previous choices before saving the new choices.
+    const {error:deleteError}=await db
+      .from('vlx_poll_votes')
+      .delete()
+      .eq('poll_id',poll.id)
+      .eq('user_id',currentUser.id);
+
+    if(deleteError)throw deleteError;
+
+    const rows=selected.map(optionId=>({
+      poll_id:poll.id,
+      option_id:optionId,
+      user_id:currentUser.id
+    }));
+
+    const {error:insertError}=await db
+      .from('vlx_poll_votes')
+      .insert(rows);
+
+    if(insertError)throw insertError;
+
+    await loadMessages();
+
+  }catch(error){
+    alert('Vote failed: '+error.message);
+    button.disabled=false;
+    button.textContent='Submit Vote';
+  }
+}
+
+$('sendBtn').addEventListener('click',async()=>{
+  const text=$('messageInput').value.trim();
+  if(!text)return;
+
+  $('sendBtn').disabled=true;
+
+  try{
+    const {error}=await db
+      .from('vlx_community_messages')
+      .insert({
+        sender_id:currentUser.id,
+        message:text,
+        message_type:'text'
+      });
+
+    if(error)throw error;
+
+    $('messageInput').value='';
+    await loadMessages();
+
+  }catch(error){
+    alert('Message could not be sent: '+error.message);
+  }finally{
+    $('sendBtn').disabled=false;
+  }
+});
+
+$('addOptionBtn').addEventListener('click',()=>{
+  const existing=$$('poll-option-input');
+
+  if(existing.length>=6){
+    pollStatus('Maximum 6 options allowed.','error');
+    return;
+  }
+
+  const input=document.createElement('input');
+  input.className='poll-option-input';
+  input.maxLength=150;
+  input.placeholder='Option '+(existing.length+1);
+  $('pollOptions').appendChild(input);
+});
+
+function $$(className){
+  return [...document.querySelectorAll('.'+className)];
+}
+
+$('createPollBtn').addEventListener('click',async()=>{
+  const question=$('pollQuestion').value.trim();
+  const optionInputs=$$('poll-option-input');
+  const options=optionInputs.map(x=>x.value.trim()).filter(Boolean);
+
+  if(!question){
+    pollStatus('Enter a poll question.','error');
+    return;
+  }
+
+  if(options.length<2){
+    pollStatus('At least 2 options are required.','error');
+    return;
+  }
+
+  if(new Set(options).size!==options.length){
+    pollStatus('Duplicate options are not allowed.','error');
+    return;
+  }
+
+  const duration=Number($('pollDuration').value);
+  const closesAt=duration
+    ?new Date(Date.now()+duration*60*60*1000).toISOString()
+    :null;
+
+  $('createPollBtn').disabled=true;
+  pollStatus('Publishing poll...');
+
+  let createdPollId=null;
+
+  try{
+    const {data:poll,error:pollError}=await db
+      .from('vlx_polls')
+      .insert({
+        created_by:currentUser.id,
+        question,
+        status:'open',
+        allow_multiple:$('pollType').value==='true',
+        show_results:false,
+        closes_at:closesAt
+      })
+      .select('id')
+      .single();
+
+    if(pollError)throw pollError;
+    createdPollId=poll.id;
+
+    const optionRows=options.map((text,index)=>({
+      poll_id:poll.id,
+      option_text:text,
+      position:index+1
+    }));
+
+    const {error:optionsError}=await db
+      .from('vlx_poll_options')
+      .insert(optionRows);
+
+    if(optionsError)throw optionsError;
+
+    const {error:messageError}=await db
+      .from('vlx_community_messages')
+      .insert({
+        sender_id:currentUser.id,
+        message:'',
+        poll_id:poll.id,
+        message_type:'poll'
+      });
+
+    if(messageError)throw messageError;
+
+    $('pollQuestion').value='';
+    $('pollOptions').innerHTML=
+      '<input class="poll-option-input" maxlength="150" placeholder="Option 1">'+
+      '<input class="poll-option-input" maxlength="150" placeholder="Option 2">';
+
+    pollStatus('Poll published successfully.','success');
+    await loadMessages();
+
+  }catch(error){
+    pollStatus('Poll creation failed: '+error.message,'error');
+    if(createdPollId){
+      pollStatus('Poll was created but may not have appeared in the feed. Check the database before retrying.','error');
+    }
+  }finally{
+    $('createPollBtn').disabled=false;
+  }
+});
+
+$('refreshBtn').addEventListener('click',loadMessages);
+
+$('logoutBtn').addEventListener('click',async()=>{
+  await db.auth.signOut();
+  location.replace('member.html');
+});
+
+db.auth.onAuthStateChange(event=>{
+  if(event==='SIGNED_OUT')location.replace('member.html');
+});
+
+initialize();
+</script>
+</body>
+</html>
