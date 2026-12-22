@@ -188,6 +188,17 @@ button:disabled { opacity:.5; cursor:not-allowed; }
     <div id="detailDescription" class="detail-box"></div>
   </div>
 
+  <div class="field">
+  <label>Description</label>
+  <div id="detailDescription" class="detail-box"></div>
+</div>
+
+<div class="field">
+  <label>Case Attachments</label>
+  <div id="adminAttachmentList" class="detail-box">
+    Select a case to load attachments.
+  </div>
+</div>
   <div class="grid">
     <div class="field">
       <label>Submitter Email</label>
@@ -477,9 +488,73 @@ function openCase(id) {
 
   document.getElementById('saveMessage').textContent = '';
 
+  loadAdminAttachments(item.id);
   detailPanel.classList.remove('hidden');
   detailPanel.scrollIntoView({ behavior:'smooth' });
 }
+
+async function loadAdminAttachments(caseId) {
+  const container = document.getElementById('adminAttachmentList');
+
+  container.textContent = 'Loading attachments...';
+
+  const { data, error } = await vertexSupabase.functions.invoke(
+    'get-case-files',
+    { body: { case_id: caseId } }
+  );
+
+  if (error || !data?.success) {
+    container.textContent =
+      data?.error || error?.message || 'Could not load attachments.';
+    return;
+  }
+
+  container.replaceChildren();
+
+  const files = data.files || [];
+
+  if (!files.length) {
+    container.textContent = 'No attachments found.';
+    return;
+  }
+
+  files.forEach(file => {
+    const wrapper = document.createElement('div');
+    wrapper.style.marginBottom = '18px';
+
+    const name = document.createElement('p');
+    name.textContent = file.file_name;
+    name.style.fontWeight = 'bold';
+
+    wrapper.appendChild(name);
+
+    const type = String(file.file_type || '').toLowerCase();
+
+    if (type.startsWith('image/')) {
+      const image = document.createElement('img');
+      image.src = file.signed_url;
+      image.alt = file.file_name;
+      image.style.display = 'block';
+      image.style.maxWidth = '100%';
+      image.style.maxHeight = '400px';
+      image.style.objectFit = 'contain';
+      image.style.margin = '10px 0';
+      image.style.borderRadius = '8px';
+      wrapper.appendChild(image);
+    }
+
+    const link = document.createElement('a');
+    link.href = file.signed_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'View / Download';
+    link.style.color = '#fff';
+
+    wrapper.appendChild(link);
+    container.appendChild(wrapper);
+  });
+}
+
 
 async function saveReview() {
   if (!selectedCase) return;
