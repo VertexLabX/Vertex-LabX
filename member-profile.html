@@ -84,7 +84,7 @@ h1{font-size:23px}
 <button class="btn danger" id="removePhotoBtn" type="button">Remove Photo</button>
 </div>
 <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp">
-<p class="photo-help">JPG, PNG or WebP. Maximum size: 2 MB.</p>
+<p class="photo-help">JPG, PNG or WebP. Maximum size: 5 MB.</p>
 <div id="photoMessage"></div>
 </div>
 </div>
@@ -115,6 +115,7 @@ h1{font-size:23px}
 const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
 const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 const BUCKET="profile-photos";
+const MAX_FILE_SIZE=5*1024*1024;
 
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
@@ -122,8 +123,14 @@ const $=id=>document.getElementById(id);
 let profiles=[];
 let user=null;
 let selectedProfile=null;
-let currentPhotoPath=null;
 let busy=false;
+
+const DEFAULT_AVATAR="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<rect width="120" height="120" rx="60" fill="#252529"/>
+<circle cx="60" cy="43" r="22" fill="#777780"/>
+<path d="M18 112c2-27 18-40 42-40s40 13 42 40" fill="#777780"/>
+</svg>`);
 
 function displayDate(value){
 if(!value)return "—";
@@ -150,31 +157,20 @@ return user.id+"/"+profile.id+"/avatar";
 }
 
 function updateAvatar(url){
-$("avatar").src=url||"";
-$("avatar").style.visibility=url?"visible":"hidden";
+$("avatar").src=url||DEFAULT_AVATAR;
+$("avatar").style.visibility="visible";
 }
 
 async function loadPhoto(profile){
-currentPhotoPath=null;
-updateAvatar("");
+updateAvatar(DEFAULT_AVATAR);
 
 if(!profile.avatar_url)return;
 
 const path=photoPath(profile);
-currentPhotoPath=path;
-
-const {data,error}=await client.storage
-.from(BUCKET)
-.createSignedUrl(path,3600);
-
-if(error){
-console.error("Photo loading error:",error);
-showPhotoMessage("Could not load profile picture.",true);
-return;
-}
+const {data}=client.storage.from(BUCKET).getPublicUrl(path);
 
 if(selectedProfile?.id===profile.id){
-updateAvatar(data.signedUrl);
+updateAvatar(data.publicUrl);
 }
 }
 
@@ -195,7 +191,6 @@ status.textContent=profile.is_active?"ACTIVE":"INACTIVE";
 $("status").replaceChildren(status);
 
 $("photoInput").value="";
-$("uploadLabel").textContent="Choose Photo";
 $("removePhotoBtn").disabled=!profile.avatar_url;
 $("uploadLabel").style.opacity=profile.is_active?"1":".5";
 $("uploadLabel").style.pointerEvents=profile.is_active?"auto":"none";
@@ -224,18 +219,24 @@ renderProfile(profile);
 
 async function uploadPhoto(file){
 if(busy||!selectedProfile||!selectedProfile.is_active)return;
-
 if(!file)return;
 
 const allowed=["image/jpeg","image/png","image/webp"];
+
 if(!allowed.includes(file.type)){
 showPhotoMessage("Please select a JPG, PNG or WebP image.",true);
 $("photoInput").value="";
 return;
 }
 
-if(file.size>2*1024*1024){
-showPhotoMessage("Image must be 2 MB or smaller.",true);
+if(file.size>MAX_FILE_SIZE){
+showPhotoMessage("Image must be 5 MB or smaller.",true);
+$("photoInput").value="";
+return;
+}
+
+if(file.size===0){
+showPhotoMessage("The selected file is empty.",true);
 $("photoInput").value="";
 return;
 }
@@ -312,8 +313,7 @@ selectedProfile.avatar_url=null;
 const index=profiles.findIndex(p=>p.id===selectedProfile.id);
 if(index!==-1)profiles[index].avatar_url=null;
 
-updateAvatar("");
-currentPhotoPath=null;
+updateAvatar(DEFAULT_AVATAR);
 showPhotoMessage("Profile picture removed.");
 
 }catch(error){
