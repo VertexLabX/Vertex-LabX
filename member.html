@@ -45,12 +45,11 @@ input:focus{border-color:#888}
 .action-card h3{margin:0 0 8px;font-size:17px}
 .action-card p{font-size:13px;min-height:40px}
 .action-card a{margin-top:5px}
-.notification-card{border-color:#45454c}.notification-card:hover{border-color:#aaa}
+.notification-card,.leaderboard-card,.activity-card{border-color:#45454c}
+.notification-card:hover,.leaderboard-card:hover,.activity-card:hover{border-color:#aaa}
 .notification-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .notification-badge{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 7px;border-radius:20px;background:#e34c4c;color:white;font-size:12px;font-weight:800}
 .notification-badge.hidden{display:none!important}
-.leaderboard-card{border-color:#45454c}
-.leaderboard-card:hover{border-color:#aaa}
 .footer{text-align:center;color:#666;font-size:12px;padding:25px}
 #loading{text-align:center;padding:60px 15px;color:var(--muted)}
 @media(max-width:600px){header{padding:0 5%}.container{margin:28px auto}.panel{padding:19px}h1{font-size:23px}}
@@ -123,6 +122,12 @@ input:focus{border-color:#888}
 <h3>Leaderboard</h3>
 <p>View overall rankings and compare game scores across Vertex LabX.</p>
 <a class="btn" href="leaderboard.html">View Leaderboard</a>
+</div>
+
+<div class="action-card activity-card">
+<h3>Member Activity</h3>
+<p>Explore recent game participation, member activity and recorded scores.</p>
+<a class="btn" href="activity.html">View Activity</a>
 </div>
 
 <div class="action-card">
