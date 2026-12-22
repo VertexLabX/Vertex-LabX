@@ -1,0 +1,290 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Notifications | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
+  --line:#303034;--text:#f5f5f5;--muted:#99999f;
+  --green:#55d69e;--red:#ff8585;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.container{max-width:850px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+h1{font-size:23px;margin:0}
+h2{font-size:19px}
+.panel,.notification{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;margin-top:16px}
+.notification.unread{border-left:3px solid var(--green)}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+button,a{display:inline-block;background:var(--panel2);color:white;border:1px solid #45454b;border-radius:7px;padding:10px 13px;cursor:pointer;text-decoration:none;font:inherit}
+button:hover,a:hover{background:#343438}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.tag{display:inline-block;border:1px solid #555;border-radius:20px;padding:4px 9px;font-size:11px}
+.success{color:var(--green)}
+.error{color:var(--red)}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:15px}
+.notification p{line-height:1.6;overflow-wrap:anywhere}
+.hidden{display:none!important}
+footer{text-align:center;color:#666;font-size:12px;padding:30px}
+@media(max-width:600px){body{padding:11px}.panel,.notification{padding:13px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VERTEX LABX</h1>
+    <p class="muted">Notification Center</p>
+  </div>
+  <div class="actions">
+    <a href="member.html">Dashboard</a>
+    <a href="member-game-zone.html">Game Zone</a>
+    <a href="community.html">Community</a>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<section class="panel">
+  <h2>Notifications</h2>
+  <p class="muted" id="accountInfo">Verifying access...</p>
+  <p class="muted" id="status">Loading notifications...</p>
+  <div class="actions">
+    <button id="refreshBtn">Refresh</button>
+    <button id="readAllBtn">Mark All as Read</button>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="actions" style="justify-content:space-between;align-items:center">
+    <h2>Inbox</h2>
+    <span class="tag" id="unreadCount">Unread: 0</span>
+  </div>
+  <div id="notificationList" class="list">
+    <p class="muted">Loading...</p>
+  </div>
+</section>
+
+</div>
+
+<footer>VERTEX LABX · VERITAS IN VERTEX</footer>
+
+<script>
+const SUPABASE_URL='https://xnwnzhhtziejtnxtvfay.supabase.co';
+const SUPABASE_KEY='sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+let currentUser=null;
+let loading=false;
+let refreshTimer=null;
+
+function setStatus(text,type=''){
+  $('status').textContent=text;
+  $('status').className='muted '+type;
+}
+
+function element(tag,text,className){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(className)node.className=className;
+  return node;
+}
+
+function formatDate(value){
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'':date.toLocaleString();
+}
+
+async function initialize(){
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error)throw error;
+
+    if(!data.session){
+      location.replace('member.html');
+      return;
+    }
+
+    currentUser=data.session.user;
+
+    const {data:profile,error:profileError}=await db
+      .from('profiles')
+      .select('id,display_name,role')
+      .eq('id',currentUser.id)
+      .maybeSingle();
+
+    if(profileError)throw profileError;
+
+    if(!profile||!['member','admin','owner'].includes(profile.role)){
+      setStatus('Authorized member access required.','error');
+      return;
+    }
+
+    $('accountInfo').textContent=
+      'Logged in as '+(profile.display_name||profile.role);
+
+    await loadNotifications();
+
+    refreshTimer=setInterval(()=>{
+      if(document.visibilityState==='visible')loadNotifications();
+    },15000);
+
+  }catch(error){
+    setStatus('Access error: '+error.message,'error');
+  }
+}
+
+async function loadNotifications(){
+  if(!currentUser||loading)return;
+  loading=true;
+
+  try{
+    const {data,error}=await db
+      .from('vlx_notifications')
+      .select('id,title,body,notification_type,target_url,is_read,created_at')
+      .eq('user_id',currentUser.id)
+      .order('created_at',{ascending:false})
+      .limit(100);
+
+    if(error)throw error;
+
+    const list=$('notificationList');
+    list.replaceChildren();
+
+    const notifications=data||[];
+    const unread=notifications.filter(n=>!n.is_read).length;
+
+    $('unreadCount').textContent='Unread: '+unread;
+
+    if(!notifications.length){
+      list.appendChild(element('p','You have no notifications yet.','muted'));
+      setStatus('Your inbox is up to date.');
+      return;
+    }
+
+    notifications.forEach(notification=>{
+      const card=element(
+        'article',
+        undefined,
+        'notification'+(notification.is_read?'':' unread')
+      );
+
+      const top=element('div',undefined,'actions');
+      top.style.justifyContent='space-between';
+      top.style.alignItems='center';
+
+      top.appendChild(element(
+        'span',
+        notification.is_read?'READ':'UNREAD',
+        'tag'
+      ));
+
+      top.appendChild(element(
+        'span',
+        formatDate(notification.created_at),
+        'muted'
+      ));
+
+      card.appendChild(top);
+      card.appendChild(element('h3',notification.title||'Notification'));
+      card.appendChild(element('p',notification.body||'',''));
+
+      if(notification.notification_type){
+        card.appendChild(element(
+          'p',
+          'Type: '+notification.notification_type,
+          'muted'
+        ));
+      }
+
+      const actions=element('div',undefined,'actions');
+
+      if(!notification.is_read){
+        const readButton=element('button','Mark as Read');
+        readButton.addEventListener('click',()=>markRead(notification.id));
+        actions.appendChild(readButton);
+      }
+
+      if(notification.target_url){
+        const link=element('a','Open');
+        link.href=notification.target_url;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        actions.appendChild(link);
+      }
+
+      card.appendChild(actions);
+      list.appendChild(card);
+    });
+
+    setStatus(notifications.length+' notification(s) loaded.');
+
+  }catch(error){
+    setStatus('Could not load notifications: '+error.message,'error');
+  }finally{
+    loading=false;
+  }
+}
+
+async function markRead(id){
+  const {error}=await db
+    .from('vlx_notifications')
+    .update({is_read:true})
+    .eq('id',id)
+    .eq('user_id',currentUser.id);
+
+  if(error){
+    setStatus('Could not update notification: '+error.message,'error');
+    return;
+  }
+
+  await loadNotifications();
+}
+
+async function markAllRead(){
+  $('readAllBtn').disabled=true;
+
+  try{
+    const {error}=await db
+      .from('vlx_notifications')
+      .update({is_read:true})
+      .eq('user_id',currentUser.id)
+      .eq('is_read',false);
+
+    if(error)throw error;
+
+    setStatus('All notifications marked as read.','success');
+    await loadNotifications();
+
+  }catch(error){
+    setStatus('Update failed: '+error.message,'error');
+  }finally{
+    $('readAllBtn').disabled=false;
+  }
+}
+
+$('refreshBtn').addEventListener('click',loadNotifications);
+$('readAllBtn').addEventListener('click',markAllRead);
+
+$('logoutBtn').addEventListener('click',async()=>{
+  if(refreshTimer)clearInterval(refreshTimer);
+  await db.auth.signOut();
+  location.replace('member.html');
+});
+
+db.auth.onAuthStateChange(event=>{
+  if(event==='SIGNED_OUT')location.replace('member.html');
+});
+
+initialize();
+</script>
+</body>
+</html>
