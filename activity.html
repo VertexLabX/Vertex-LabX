@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Member Activity | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b0b0c;--panel:#151517;--line:#303034;--text:#f5f5f5;--muted:#99999f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:20px 6%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+a{color:inherit;text-decoration:none}
+.logo{font-weight:900;letter-spacing:2px}
+main{max-width:900px;margin:35px auto;padding:0 18px}
+h1{font-size:28px;margin-bottom:8px}
+.sub{color:var(--muted);font-size:14px;line-height:1.6}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin-top:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.stat{background:#1c1c1f;border:1px solid var(--line);border-radius:10px;padding:17px}
+.stat small{display:block;color:var(--muted);margin-bottom:9px}
+.stat strong{font-size:24px}
+.activity{padding:17px 0;border-bottom:1px solid var(--line)}
+.activity:last-child{border-bottom:0}
+.activity-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.activity-name{font-weight:700;overflow-wrap:anywhere}
+.activity-meta{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+.tag{font-size:11px;padding:5px 9px;border-radius:20px;background:#29292d;color:#ddd;white-space:nowrap}
+.score{font-weight:bold;margin-top:9px}
+#message{color:var(--muted);padding:18px 0;line-height:1.6}
+.btn{display:inline-block;background:#222226;border:1px solid var(--line);padding:10px 15px;border-radius:7px}
+@media(max-width:550px){.stats{grid-template-columns:1fr}.activity-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="index.html">VERTEX LABX</a>
+<a href="member.html">← Dashboard</a>
+</header>
+
+<main>
+<h1>Member Activity</h1>
+<div class="sub">Recent game participation and community activity across Vertex LabX.</div>
+
+<div class="stats">
+<div class="stat"><small>Total Participation</small><strong id="total">—</strong></div>
+<div class="stat"><small>Active Members</small><strong id="members">—</strong></div>
+<div class="stat"><small>Total Recorded Points</small><strong id="points">—</strong></div>
+</div>
+
+<section class="panel">
+<h2>Recent Activity</h2>
+<div id="message">Loading activities...</div>
+<div id="activities"></div>
+</section>
+
+<p class="sub" style="text-align:center;margin-top:18px">Automatically refreshes every 30 seconds.</p>
+</main>
+
+<script>
+const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null;
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function formatDate(value){
+if(!value)return "Date unavailable";
+const date=new Date(value);
+return isNaN(date.getTime())?"Date unavailable":date.toLocaleString();
+}
+
+async function initialize(){
+const {data:{session},error}=await client.auth.getSession();
+if(error||!session){
+location.href="member.html";
+return;
+}
+
+currentUser=session.user;
+
+const {data:profile,error:profileError}=await client
+.from("profiles")
+.select("role")
+.eq("id",currentUser.id)
+.maybeSingle();
+
+if(profileError||!["member","admin","owner"].includes(
+String(profile?.role||"").trim().toLowerCase()
+)){
+document.getElementById("message").textContent="Member access required.";
+return;
+}
+
+await loadActivity();
+setInterval(loadActivity,30000);
+}
+
+async function loadActivity(){
+const message=document.getElementById("message");
+const container=document.getElementById("activities");
+
+message.textContent="Updating activity...";
+
+const {data:participants,error}=await client
+.from("vlx_game_participants")
+.select("user_id,event_id,status,score,joined_at")
+.order("joined_at",{ascending:false})
+.limit(100);
+
+if(error){
+message.textContent="Unable to load activity: "+error.message;
+return;
+}
+
+if(!participants||participants.length===0){
+document.getElementById("total").textContent="0";
+document.getElementById("members").textContent="0";
+document.getElementById("points").textContent="0";
+container.innerHTML="";
+message.textContent="No game activity recorded yet.";
+return;
+}
+
+const userIds=[...new Set(participants.map(p=>p.user_id).filter(Boolean))];
+const eventIds=[...new Set(participants.map(p=>p.event_id).filter(Boolean))];
+
+const [profileResult,eventResult]=await Promise.all([
+client.from("profiles").select("id,display_name").in("id",userIds),
+client.from("vlx_public_game_events").select("id,game_name,tagline,status,starts_at,created_at").in("id",eventIds)
+]);
+
+if(profileResult.error){
+message.textContent="Unable to load member names: "+profileResult.error.message;
+return;
+}
+
+if(eventResult.error){
+message.textContent="Unable to load game information: "+eventResult.error.message;
+return;
+}
+
+const names={};
+(profileResult.data||[]).forEach(p=>{
+names[p.id]=p.display_name||"Vertex Member";
+});
+
+const events={};
+(eventResult.data||[]).forEach(e=>{
+events[e.id]=e;
+});
+
+const uniqueMembers=new Set(participants.map(p=>p.user_id));
+const totalPoints=participants.reduce((sum,p)=>sum+Number(p.score||0),0);
+
+document.getElementById("total").textContent=participants.length;
+document.getElementById("members").textContent=uniqueMembers.size;
+document.getElementById("points").textContent=totalPoints.toLocaleString("en-US",{maximumFractionDigits:2});
+
+container.innerHTML=participants.map(p=>{
+const event=events[p.event_id];
+const gameName=event?.game_name||"Game event";
+const memberName=names[p.user_id]||"Vertex Member";
+const status=String(p.status||"Unknown").replace(/_/g," ");
+const own=p.user_id===currentUser.id;
+
+return `
+<div class="activity">
+<div class="activity-head">
+<div class="activity-name">${escapeHTML(memberName)} ${own?'<span class="tag">YOU</span>':""}</div>
+<span class="tag">${escapeHTML(status)}</span>
+</div>
+<div class="activity-meta">
+Game: ${escapeHTML(gameName)}<br>
+Joined: ${escapeHTML(formatDate(p.joined_at))}
+</div>
+<div class="score">${Number(p.score||0).toLocaleString("en-US",{maximumFractionDigits:2})} points</div>
+</div>`;
+}).join("");
+
+message.textContent="Showing the latest "+participants.length+" participation records.";
+}
+
+initialize();
+</script>
+</body>
+</html>
