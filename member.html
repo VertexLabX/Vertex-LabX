@@ -499,6 +499,7 @@ function safeText(value){
   return value == null ? "—" : String(value);
 }
 
+
 async function loadMemberProfiles(){
 
   if(!currentUser) return;
@@ -511,9 +512,37 @@ async function loadMemberProfiles(){
     .eq("auth_user_id", currentUser.id)
     .order("created_at", {ascending:false});
 
-  if(error){
-    throw error;
+  if(error) throw error;
+
+  memberProfiles = data || [];
+
+  $("accountEmail").textContent =
+    "Account: " + safeText(currentUser.email);
+
+  if(memberProfiles.length === 0){
+    showSection("selectionSection");
+    $("profileGrid").replaceChildren();
+
+    const message = document.createElement("div");
+    message.className = "panel";
+    message.textContent =
+      "No member profiles were found for this account. Contact the Vertex LabX administrator.";
+
+    $("profileGrid").appendChild(message);
+    return;
   }
+
+  const activeProfiles = memberProfiles.filter(
+    profile => profile.is_active
+  );
+
+  if(activeProfiles.length === 1){
+    selectProfile(activeProfiles[0].id);
+    return;
+  }
+
+  renderProfiles();
+}
 
   memberProfiles = data || [];
 
