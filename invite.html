@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101010">
-<title>Accept Invitation | Vertex LabX</title>
+<title>Activate Account | Vertex LabX</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -40,104 +40,102 @@ button:disabled{opacity:.5}
 <body>
 <div class="panel">
 <h1>VERTEX LABX</h1>
-<p>Accept your membership invitation and create your password.</p>
+<p>Create or reset your account password.</p>
 
-<form id="inviteForm">
+<form id="inviteForm" style="display:none">
 <input id="password" type="password"
 placeholder="Create password" minlength="8" required>
 <input id="confirmPassword" type="password"
 placeholder="Confirm password" minlength="8" required>
-<button id="submitBtn" type="submit">Activate Account</button>
+<button id="submitBtn" type="submit">Set Password</button>
 </form>
 
-<p id="message">Verifying invitation...</p>
+<p id="message">Verifying your link...</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const supabase = window.supabase.createClient(
+const client = window.supabase.createClient(
 'https://xnwnzhhtziejtnxtvfay.supabase.co',
 'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i'
 );
 
-const message=document.getElementById('message');
-const form=document.getElementById('inviteForm');
-const button=document.getElementById('submitBtn');
-
-form.style.display='none';
+const message = document.getElementById('message');
+const form = document.getElementById('inviteForm');
+const button = document.getElementById('submitBtn');
 
 async function initialize(){
   const params = new URLSearchParams(location.search);
   const code = params.get('code');
+  const tokenHash = params.get('token_hash');
+  const type = params.get('type');
 
-  if (code) {
-    const { error } =
-      await supabase.auth.exchangeCodeForSession(code);
-
-    if (error) {
-      message.textContent =
-        'Invitation verification failed: ' + error.message;
+  if(code){
+    const {error} = await client.auth.exchangeCodeForSession(code);
+    if(error){
+      message.textContent = 'Verification failed: ' + error.message;
       return;
     }
-
-    history.replaceState(null, '', location.pathname);
+  } else if(tokenHash && type){
+    const {error} = await client.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: type
+    });
+    if(error){
+      message.textContent = 'Verification failed: ' + error.message;
+      return;
+    }
+  } else if(location.hash){
+    const {error} = await client.auth.getSession();
+    if(error){
+      message.textContent = 'Verification failed: ' + error.message;
+      return;
+    }
   }
 
-  const { data, error } = await supabase.auth.getSession();
-
-  if (error || !data.session) {
-    message.textContent =
-      'Invitation link is invalid or expired. Please request a new invitation.';
-    return;
-  }
-
-  form.style.display = 'block';
-  message.textContent =
-    'Invitation verified. Create your password.';
-}
-    history.replaceState(null,'',location.pathname);
-  }
-
-  const {data,error}=await supabase.auth.getSession();
+  const {data,error} = await client.auth.getSession();
 
   if(error || !data.session){
-    message.textContent='Invitation link is invalid or expired. Please request a new invitation.';
+    message.textContent =
+      'Link is invalid or expired. Please request a new link.';
     return;
   }
 
-  form.style.display='block';
-  message.textContent='Invitation verified. Create your password.';
+  history.replaceState(null,'',location.pathname);
+  form.style.display = 'block';
+  message.textContent = 'Link verified. Create your password.';
 }
 
 form.addEventListener('submit',async(e)=>{
   e.preventDefault();
 
-  const password=document.getElementById('password').value;
-  const confirm=document.getElementById('confirmPassword').value;
+  const password = document.getElementById('password').value;
+  const confirm = document.getElementById('confirmPassword').value;
 
-  if(password.length<8){
-    message.textContent='Password must be at least 8 characters.';
+  if(password.length < 8){
+    message.textContent = 'Password must be at least 8 characters.';
     return;
   }
 
-  if(password!==confirm){
-    message.textContent='Passwords do not match.';
+  if(password !== confirm){
+    message.textContent = 'Passwords do not match.';
     return;
   }
 
-  button.disabled=true;
-  message.textContent='Activating account...';
+  button.disabled = true;
+  message.textContent = 'Updating password...';
 
-  const {error}=await supabase.auth.updateUser({password});
+  const {error} = await client.auth.updateUser({password});
 
   if(error){
-    message.textContent='Error: '+error.message;
-    button.disabled=false;
+    message.textContent = 'Error: ' + error.message;
+    button.disabled = false;
     return;
   }
 
-  message.textContent='Account activated successfully! You can now log in.';
-  form.style.display='none';
+  form.style.display = 'none';
+  message.textContent =
+    'Password updated successfully! You can now log in.';
 });
 
 initialize();
