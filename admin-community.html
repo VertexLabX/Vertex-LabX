@@ -7,7 +7,6 @@
 <meta name="theme-color" content="#0b0b0c">
 <title>Community Control | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 :root{
   --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
@@ -33,21 +32,21 @@ button:disabled{opacity:.5}
 .meta{margin-top:7px;overflow-wrap:anywhere}
 .status{font-size:11px;border:1px solid var(--line);padding:5px 9px;border-radius:20px}
 .hidden{display:none!important}
-.empty{text-align:center;color:var(--muted);padding:35px 10px}
+.empty{text-align:center;color:var(--muted);padding:35px 10px;overflow-wrap:anywhere}
 .message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin-top:13px}
 .results{margin-top:16px}
 .result-row{margin:12px 0}
 .result-info{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px}
 .bar{height:7px;background:#303034;border-radius:10px;overflow:hidden}
 .fill{height:100%;background:#eee}
-#notice{display:none;padding:12px;border-radius:8px;margin:15px 0;font-size:14px}
+#notice{display:none;padding:12px;border-radius:8px;margin:15px 0;font-size:14px;overflow-wrap:anywhere}
 #notice.error{display:block;background:#351c1c;color:#ffaaaa}
 #notice.ok{display:block;background:#183324;color:#9be6b7}
 @media(max-width:600px){.container{padding:20px 12px}.panel{padding:14px}}
 </style>
 </head>
-
 <body>
+
 <header>
   <div class="logo">VERTEX <span>LABX</span></div>
   <button onclick="location.href='admin.html'">Admin Dashboard</button>
@@ -56,7 +55,6 @@ button:disabled{opacity:.5}
 <div class="container">
   <h1>Community Control</h1>
   <div class="subtitle">Manage polls, results and community messages.</div>
-
   <div id="notice"></div>
 
   <div class="tabs">
@@ -93,6 +91,7 @@ const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
+let currentRole="";
 
 function esc(v){
  return String(v??"").replace(/[&<>"']/g,c=>({
@@ -118,28 +117,51 @@ function showTab(tab){
 }
 
 async function initialize(){
- const {data:{session},error}=await db.auth.getSession();
+ try{
+  const {data:{session},error:sessionError}=await db.auth.getSession();
 
- if(error||!session){
-  location.href="member.html";
-  return;
- }
+  if(sessionError)throw new Error("Session error: "+sessionError.message);
 
- currentUser=session.user;
+  if(!session){
+   document.querySelector(".container").innerHTML=
+    "<div class='empty'>No active login session. Please log in first.<br><br><button onclick=\"location.href='member.html'\">Login</button></div>";
+   return;
+  }
 
- const {data:profile,error:profileError}=await db
-  .from("profiles")
-  .select("role")
-  .eq("id",currentUser.id)
-  .single();
+  currentUser=session.user;
 
- if(profileError||!profile||!["admin","owner"].includes(profile.role)){
+  const {data:profile,error:profileError}=await db
+   .from("profiles")
+   .select("role")
+   .eq("id",currentUser.id)
+   .single();
+
+  if(profileError){
+   document.querySelector(".container").innerHTML=
+    "<div class='empty'>PROFILE ERROR<br><br>"+esc(profileError.message)+"<br><br>Please check the profiles table access.</div>";
+   return;
+  }
+
+  if(!profile){
+   document.querySelector(".container").innerHTML=
+    "<div class='empty'>No profile record found for this account.</div>";
+   return;
+  }
+
+  currentRole=String(profile.role||"").trim().toLowerCase();
+
+  if(!["admin","owner"].includes(currentRole)){
+   document.querySelector(".container").innerHTML=
+    "<div class='empty'>ACCESS DENIED<br><br>Role detected: <b>"+esc(profile.role)+"</b><br><br>Expected role: admin or owner.</div>";
+   return;
+  }
+
+  await loadPolls();
+
+ }catch(error){
   document.querySelector(".container").innerHTML=
-   "<div class='empty'>Admin access required. Your account does not have an admin or owner role.</div>";
-  return;
+   "<div class='empty'>INITIALIZATION ERROR<br><br>"+esc(error.message)+"</div>";
  }
-
- await loadPolls();
 }
 
 async function loadPolls(){
@@ -147,10 +169,8 @@ async function loadPolls(){
  box.innerHTML="<div class='empty'>Loading polls...</div>";
 
  const {data:polls,error}=await db
-  .from("vlx_polls")
-  .select("*")
-  .order("created_at",{ascending:false})
-  .limit(100);
+  .from("vlx_polls").select("*")
+  .order("created_at",{ascending:false}).limit(100);
 
  if(error){
   box.innerHTML="<div class='empty'>Could not load polls.</div>";
@@ -167,12 +187,13 @@ async function loadPolls(){
 
  for(const poll of polls){
   const {data:options,error:optionError}=await db
-   .from("vlx_poll_options")
-   .select("*")
-   .eq("poll_id",poll.id)
-   .order("position");
+   .from("vlx_poll_options").select("*")
+   .eq("poll_id",poll.id).order("position");
 
-  if(optionError)continue;
+  if(optionError){
+   notify(optionError.message,"error");
+   continue;
+  }
 
   const open=poll.status==="open";
   let resultHTML="";
@@ -184,22 +205,20 @@ async function loadPolls(){
 
    if(!resultError&&results){
     const total=results.reduce((s,r)=>s+Number(r.vote_count),0);
-    resultHTML=`
-     <div class="results">
-      <div class="small">Results · ${total} total votes</div>
-      ${results.map(r=>{
-       const count=Number(r.vote_count);
-       const percent=total?Math.round(count/total*100):0;
-       return `
-        <div class="result-row">
-         <div class="result-info">
-          <span>${esc(r.option_text)}</span>
-          <span>${count} (${percent}%)</span>
-         </div>
-         <div class="bar"><div class="fill" style="width:${percent}%"></div></div>
-        </div>`;
-      }).join("")}
-     </div>`;
+    resultHTML=`<div class="results">
+     <div class="small">Results · ${total} total votes</div>
+     ${results.map(r=>{
+      const count=Number(r.vote_count);
+      const percent=total?Math.round(count/total*100):0;
+      return `<div class="result-row">
+       <div class="result-info">
+        <span>${esc(r.option_text)}</span>
+        <span>${count} (${percent}%)</span>
+       </div>
+       <div class="bar"><div class="fill" style="width:${percent}%"></div></div>
+      </div>`;
+     }).join("")}
+    </div>`;
    }else{
     resultHTML="<div class='small'>Results unavailable.</div>";
    }
@@ -211,21 +230,17 @@ async function loadPolls(){
    <div class="item-head">
     <div>
      <div class="item-title">${esc(poll.question)}</div>
-     <div class="meta">
-      ${open?"Open":"Closed"} ·
+     <div class="meta">${open?"Open":"Closed"} ·
       ${poll.allow_multiple?"Multiple choice":"Single choice"} ·
       ${options.length} options
      </div>
     </div>
     <span class="status">${open?"OPEN":"CLOSED"}</span>
    </div>
-
    <div style="margin-top:14px">
     ${options.map(o=>`<div class="small" style="padding:5px 0">• ${esc(o.option_text)}</div>`).join("")}
    </div>
-
    ${resultHTML}
-
    <div class="actions">
     <button class="${open?"danger":"success"}"
      onclick="togglePoll('${poll.id}','${open?"closed":"open"}')">
@@ -235,17 +250,14 @@ async function loadPolls(){
      ${poll.show_results?"Hide Results":"Publish Results"}
     </button>
    </div>`;
-
   box.appendChild(card);
  }
 }
 
 async function togglePoll(id,status){
  if(!confirm(status==="closed"?"Close this poll?":"Reopen this poll?"))return;
-
  const {error}=await db.from("vlx_polls").update({status}).eq("id",id);
  if(error){notify(error.message,"error");return;}
-
  notify("Poll status updated.");
  await loadPolls();
 }
@@ -253,7 +265,6 @@ async function togglePoll(id,status){
 async function toggleResults(id,show){
  const {error}=await db.from("vlx_polls").update({show_results:show}).eq("id",id);
  if(error){notify(error.message,"error");return;}
-
  notify(show?"Results published.":"Results hidden.");
  await loadPolls();
 }
@@ -263,10 +274,8 @@ async function loadMessages(){
  box.innerHTML="<div class='empty'>Loading messages...</div>";
 
  const {data:messages,error}=await db
-  .from("vlx_community_messages")
-  .select("*")
-  .order("created_at",{ascending:false})
-  .limit(100);
+  .from("vlx_community_messages").select("*")
+  .order("created_at",{ascending:false}).limit(100);
 
  if(error){
   box.innerHTML="<div class='empty'>Could not load messages.</div>";
@@ -297,16 +306,13 @@ async function loadMessages(){
     </div>
     <span class="status">${m.is_pinned?"PINNED":"NORMAL"}</span>
    </div>
-
    <div class="message">${esc(m.message||(m.poll_id?"Poll attachment":""))}</div>
-
    <div class="actions">
     <button onclick="togglePin('${m.id}',${!m.is_pinned})">
      ${m.is_pinned?"Unpin":"Pin Message"}
     </button>
     <button class="danger" onclick="deleteMessage('${m.id}')">Delete Message</button>
    </div>`;
-
   box.appendChild(card);
  });
 }
@@ -314,7 +320,6 @@ async function loadMessages(){
 async function togglePin(id,pinned){
  const {error}=await db.from("vlx_community_messages")
   .update({is_pinned:pinned}).eq("id",id);
-
  if(error){notify(error.message,"error");return;}
  notify(pinned?"Message pinned.":"Message unpinned.");
  await loadMessages();
@@ -322,10 +327,8 @@ async function togglePin(id,pinned){
 
 async function deleteMessage(id){
  if(!confirm("Permanently delete this message?"))return;
-
  const {error}=await db.from("vlx_community_messages")
   .delete().eq("id",id);
-
  if(error){notify(error.message,"error");return;}
  notify("Message deleted.");
  await loadMessages();
