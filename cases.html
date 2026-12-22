@@ -16,6 +16,7 @@
   --muted:#99999f;
 }
 * { box-sizing:border-box; }
+
 body {
   margin:0;
   padding:20px;
@@ -23,7 +24,9 @@ body {
   color:var(--text);
   font-family:Arial,sans-serif;
 }
+
 .container { max-width:1100px; margin:auto; }
+
 header {
   display:flex;
   justify-content:space-between;
@@ -33,11 +36,14 @@ header {
   border-bottom:1px solid var(--line);
   padding-bottom:20px;
 }
+
 h1 { font-size:24px; margin:0; }
 h2 { font-size:20px; }
 h3 { font-size:16px; }
 p { line-height:1.6; }
+
 .muted { color:var(--muted); font-size:13px; }
+
 .panel {
   background:var(--panel);
   border:1px solid var(--line);
@@ -45,6 +51,7 @@ p { line-height:1.6; }
   padding:18px;
   margin-top:22px;
 }
+
 input, select, textarea {
   width:100%;
   background:#202023;
@@ -54,7 +61,9 @@ input, select, textarea {
   padding:11px;
   font:inherit;
 }
+
 textarea { min-height:100px; resize:vertical; }
+
 button {
   background:#202023;
   color:white;
@@ -63,29 +72,36 @@ button {
   padding:10px 14px;
   cursor:pointer;
 }
+
 button:hover { background:#343438; }
 button:disabled { opacity:.5; cursor:not-allowed; }
 .primary { background:#f2f2f2; color:#111; }
+
 .filters, .actions {
   display:flex;
   gap:10px;
   flex-wrap:wrap;
   margin-top:14px;
 }
+
 .filters > * { flex:1; min-width:160px; }
+
 .case {
   border:1px solid var(--line);
   border-radius:9px;
   padding:16px;
   margin-top:14px;
 }
+
 .case-top {
   display:flex;
   justify-content:space-between;
   gap:12px;
   flex-wrap:wrap;
 }
+
 .case-code { font-size:17px; font-weight:bold; }
+
 .tag {
   border:1px solid #555;
   border-radius:20px;
@@ -93,13 +109,16 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   font-size:12px;
   color:#ddd;
 }
+
 .field { margin-top:16px; }
+
 .field label {
   display:block;
   font-size:13px;
   color:var(--muted);
   margin-bottom:7px;
 }
+
 .detail-box {
   background:#202023;
   border:1px solid var(--line);
@@ -109,14 +128,45 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   overflow-wrap:anywhere;
   line-height:1.6;
 }
+
 .grid {
   display:grid;
   grid-template-columns:1fr 1fr;
   gap:12px;
 }
+
 .hidden { display:none !important; }
 .empty { text-align:center; padding:30px; color:var(--muted); }
 #message { min-height:20px; }
+
+.attachment-item {
+  padding:14px 0;
+  border-bottom:1px solid #45454b;
+}
+
+.attachment-item:last-child {
+  border-bottom:none;
+}
+
+.attachment-name {
+  font-weight:bold;
+  overflow-wrap:anywhere;
+}
+
+.attachment-preview {
+  display:block;
+  max-width:100%;
+  max-height:400px;
+  margin:12px 0;
+  border-radius:8px;
+  object-fit:contain;
+}
+
+.attachment-link {
+  color:white;
+  text-decoration:underline;
+}
+
 @media(max-width:600px) {
   body { padding:12px; }
   .panel { padding:13px; }
@@ -133,6 +183,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
     <h1>VERTEX LABX</h1>
     <p class="muted">Case Review & Investigation Management</p>
   </div>
+
   <div class="actions">
     <button id="refreshBtn">Refresh</button>
     <button id="logoutBtn">Logout</button>
@@ -144,7 +195,8 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   <p id="message" class="muted">Checking authorization...</p>
 
   <div class="filters">
-    <input id="searchInput" placeholder="Search by case code or title...">
+    <input id="searchInput"
+      placeholder="Search by case code or title...">
 
     <select id="statusFilter">
       <option value="">All Statuses</option>
@@ -160,6 +212,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 </section>
 
 <section class="panel hidden" id="detailPanel">
+
   <div class="case-top">
     <h2>Case Details & Review</h2>
     <button id="closeDetailsBtn">Close</button>
@@ -177,6 +230,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
       <label>Category</label>
       <div id="detailCategory" class="detail-box"></div>
     </div>
+
     <div class="field">
       <label>Submitted At</label>
       <div id="detailDate" class="detail-box"></div>
@@ -189,21 +243,18 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   </div>
 
   <div class="field">
-  <label>Description</label>
-  <div id="detailDescription" class="detail-box"></div>
-</div>
-
-<div class="field">
-  <label>Case Attachments</label>
-  <div id="adminAttachmentList" class="detail-box">
-    Select a case to load attachments.
+    <label>Case Attachments</label>
+    <div id="adminAttachmentList" class="detail-box">
+      Select a case to load attachments.
+    </div>
   </div>
-</div>
+
   <div class="grid">
     <div class="field">
       <label>Submitter Email</label>
       <div id="detailEmail" class="detail-box"></div>
     </div>
+
     <div class="field">
       <label>Submitter User ID</label>
       <div id="detailSubmitter" class="detail-box"></div>
@@ -248,7 +299,9 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   <div class="actions">
     <button class="primary" id="saveReviewBtn">Save Review</button>
   </div>
+
   <p id="saveMessage" class="muted"></p>
+
 </section>
 
 </div>
@@ -275,6 +328,7 @@ let currentUser = null;
 let allCases = [];
 let members = [];
 let selectedCase = null;
+let attachmentRequestId = 0;
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -328,6 +382,7 @@ async function loadMembers() {
     .order('display_name');
 
   if (error) throw error;
+
   members = data || [];
 }
 
@@ -355,7 +410,8 @@ async function loadCases() {
     .order('created_at', { ascending:false });
 
   if (error) {
-    message.textContent = 'Could not load cases: ' + error.message;
+    message.textContent =
+      'Could not load cases: ' + error.message;
     return;
   }
 
@@ -488,73 +544,104 @@ function openCase(id) {
 
   document.getElementById('saveMessage').textContent = '';
 
-  loadAdminAttachments(item.id);
   detailPanel.classList.remove('hidden');
+
+  loadAdminAttachments(item.id);
+
   detailPanel.scrollIntoView({ behavior:'smooth' });
 }
 
 async function loadAdminAttachments(caseId) {
   const container = document.getElementById('adminAttachmentList');
 
+  const requestId = ++attachmentRequestId;
+
   container.textContent = 'Loading attachments...';
 
-  const { data, error } = await vertexSupabase.functions.invoke(
-    'get-case-files',
-    { body: { case_id: caseId } }
-  );
+  try {
+    const { data, error } = await vertexSupabase.functions.invoke(
+      'get-case-files',
+      { body: { case_id: caseId } }
+    );
 
-  if (error || !data?.success) {
-    container.textContent =
-      data?.error || error?.message || 'Could not load attachments.';
-    return;
-  }
+    if (requestId !== attachmentRequestId) return;
 
-  container.replaceChildren();
-
-  const files = data.files || [];
-
-  if (!files.length) {
-    container.textContent = 'No attachments found.';
-    return;
-  }
-
-  files.forEach(file => {
-    const wrapper = document.createElement('div');
-    wrapper.style.marginBottom = '18px';
-
-    const name = document.createElement('p');
-    name.textContent = file.file_name;
-    name.style.fontWeight = 'bold';
-
-    wrapper.appendChild(name);
-
-    const type = String(file.file_type || '').toLowerCase();
-
-    if (type.startsWith('image/')) {
-      const image = document.createElement('img');
-      image.src = file.signed_url;
-      image.alt = file.file_name;
-      image.style.display = 'block';
-      image.style.maxWidth = '100%';
-      image.style.maxHeight = '400px';
-      image.style.objectFit = 'contain';
-      image.style.margin = '10px 0';
-      image.style.borderRadius = '8px';
-      wrapper.appendChild(image);
+    if (error || !data?.success) {
+      container.textContent =
+        data?.error || error?.message ||
+        'Could not load attachments.';
+      return;
     }
 
-    const link = document.createElement('a');
-    link.href = file.signed_url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = 'View / Download';
-    link.style.color = '#fff';
+    container.replaceChildren();
 
-    wrapper.appendChild(link);
-    container.appendChild(wrapper);
-  });
+    const files = data.files || [];
+
+    if (!files.length) {
+      container.textContent = 'No attachments found.';
+      return;
+    }
+
+    files.forEach(file => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'attachment-item';
+
+      const name = document.createElement('p');
+      name.className = 'attachment-name';
+      name.textContent = file.file_name || 'Unnamed file';
+
+      wrapper.appendChild(name);
+
+      const type = String(file.file_type || '').toLowerCase();
+      const url = file.signed_url;
+
+      if (url && type.startsWith('image/')) {
+        const image = document.createElement('img');
+
+        image.src = url;
+        image.alt = file.file_name || 'Case attachment';
+        image.className = 'attachment-preview';
+
+        wrapper.appendChild(image);
+
+      } else if (url && type.startsWith('video/')) {
+        const video = document.createElement('video');
+
+        video.src = url;
+        video.controls = true;
+        video.preload = 'metadata';
+        video.className = 'attachment-preview';
+
+        wrapper.appendChild(video);
+      }
+
+      if (url) {
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'View / Download';
+        link.className = 'attachment-link';
+
+        wrapper.appendChild(link);
+      } else {
+        const warning = document.createElement('p');
+        warning.className = 'muted';
+        warning.textContent = 'File link unavailable.';
+        wrapper.appendChild(warning);
+      }
+
+      container.appendChild(wrapper);
+    });
+
+  } catch (error) {
+    if (requestId !== attachmentRequestId) return;
+
+    container.textContent =
+      'Attachment loading failed: ' + error.message;
+  }
 }
-
 
 async function saveReview() {
   if (!selectedCase) return;
@@ -565,6 +652,8 @@ async function saveReview() {
   saveButton.disabled = true;
   saveButton.textContent = 'Saving...';
   saveMessage.textContent = '';
+
+  const caseId = selectedCase.id;
 
   const updatedData = {
     status: document.getElementById('reviewStatus').value,
@@ -578,34 +667,42 @@ async function saveReview() {
     reviewed_by: currentUser.id
   };
 
-  const { data, error } = await vertexSupabase
-    .from('cases')
-    .update(updatedData)
-    .eq('id', selectedCase.id)
-    .select('id');
+  try {
+    const { data, error } = await vertexSupabase
+      .from('cases')
+      .update(updatedData)
+      .eq('id', caseId)
+      .select('id');
 
-  if (error) {
+    if (error) {
+      saveMessage.textContent =
+        'Save failed: ' + error.message;
+
+    } else if (!data || data.length === 0) {
+      saveMessage.textContent =
+        'No case was updated. Check database permissions.';
+
+    } else {
+      saveMessage.textContent =
+        'Review saved successfully!';
+
+      await loadCases();
+
+      const updatedCase = allCases.find(c => c.id === caseId);
+
+      if (updatedCase) {
+        openCase(updatedCase.id);
+      }
+    }
+
+  } catch (error) {
     saveMessage.textContent =
       'Save failed: ' + error.message;
-  } else if (!data || data.length === 0) {
-    saveMessage.textContent =
-      'No case was updated. Check database permissions.';
-  } else {
-    saveMessage.textContent = 'Review saved successfully!';
 
-    await loadCases();
-
-    const updatedCase = allCases.find(
-      c => c.id === selectedCase.id
-    );
-
-    if (updatedCase) {
-      openCase(updatedCase.id);
-    }
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = 'Save Review';
   }
-
-  saveButton.disabled = false;
-  saveButton.textContent = 'Save Review';
 }
 
 async function startPanel() {
@@ -631,6 +728,7 @@ document.getElementById('refreshBtn')
 
 document.getElementById('closeDetailsBtn')
   .addEventListener('click', () => {
+    attachmentRequestId++;
     detailPanel.classList.add('hidden');
     selectedCase = null;
   });
@@ -646,5 +744,6 @@ document.getElementById('logoutBtn')
 
 startPanel();
 </script>
+
 </body>
 </html>
