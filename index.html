@@ -272,9 +272,12 @@ document.getElementById('memberLoginForm')
       throw new Error('This account is not a member account.');
     }
 
-    toast.textContent = 'Login successful! Welcome, ' +
-      profile.display_name;
+   toast.textContent = 'Login successful! Welcome, ' +
+  profile.display_name;
 
+setTimeout(() => {
+  window.location.href = 'member.html';
+}, 500);
   } catch (error) {
     toast.textContent = 'Login failed: ' + error.message;
   }
