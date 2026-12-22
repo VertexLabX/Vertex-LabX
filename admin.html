@@ -6,22 +6,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101010">
 <title>Vertex Control | Admin</title>
-
 <style>
-:root{
-  --bg:#0b0b0c;
-  --panel:#151517;
-  --line:#303034;
-  --text:#f4f4f5;
-  --muted:#a5a5ad;
-}
+:root{--bg:#0b0b0c;--panel:#151517;--line:#303034;--text:#f4f4f5;--muted:#a5a5ad}
 *{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:Arial,sans-serif;line-height:1.6;
-}
-button,input{font:inherit}
-button{cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;line-height:1.6}
+button,input{font:inherit}button{cursor:pointer}
 .wrap{width:min(1100px,calc(100% - 32px));margin:auto}
 header{border-bottom:1px solid var(--line);padding:20px 0}
 .brand{font-weight:800;letter-spacing:3px}
@@ -32,20 +21,11 @@ h1{font-size:34px;margin:8px 0}
 h2{font-size:20px;margin:0 0 10px}
 h3{margin:5px 0}
 p{color:var(--muted)}
-.panel{
-  background:var(--panel);border:1px solid var(--line);
-  padding:25px;border-radius:5px;
-}
+.panel{background:var(--panel);border:1px solid var(--line);padding:25px;border-radius:5px}
 .login{width:min(430px,100%);margin:35px auto}
 label{display:block;margin:16px 0 6px;color:#ccc;font-size:13px}
-input{
-  width:100%;padding:12px;background:#0d0d0f;color:white;
-  border:1px solid #444;border-radius:3px;
-}
-.btn{
-  padding:11px 17px;border:1px solid #888;
-  background:transparent;color:white;border-radius:3px;
-}
+input{width:100%;padding:12px;background:#0d0d0f;color:white;border:1px solid #444;border-radius:3px}
+.btn{padding:11px 17px;border:1px solid #888;background:transparent;color:white;border-radius:3px}
 .btn.primary{background:white;color:#111;border-color:white}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .full{width:100%;margin-top:20px}
@@ -53,191 +33,90 @@ input{
 .hidden{display:none!important}
 .top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin-top:25px}
-.tile{
-  display:block;min-height:135px;background:var(--panel);
-  border:1px solid var(--line);padding:20px;
-  color:inherit;text-decoration:none;transition:.2s;
-}
+.tile{display:block;min-height:135px;background:var(--panel);border:1px solid var(--line);padding:20px;color:inherit;text-decoration:none;transition:.2s}
 .tile:hover{border-color:#888;background:#1b1b1e}
 .tile p{font-size:13px;margin-bottom:0}
 .tile .eyebrow{margin-bottom:8px}
 .tile-group{margin-top:30px}
 .tile-group-title{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:15px}
 footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:12px}
-@media(max-width:600px){
-  .grid{grid-template-columns:1fr}
-  h1{font-size:28px}
-  main{padding:30px 0}
-}
+@media(max-width:600px){.grid{grid-template-columns:1fr}h1{font-size:28px}main{padding:30px 0}}
 </style>
 </head>
-
 <body>
-
-<header>
-  <div class="wrap brand">
-    VERTEX
-    <small>CONTROL CENTER</small>
-  </div>
-</header>
+<header><div class="wrap brand">VERTEX<small>CONTROL CENTER</small></div></header>
 
 <main class="wrap">
+<section id="loginSection" class="panel login">
+<div class="eyebrow">Restricted Access</div>
+<h1>Admin Login</h1>
+<p>Sign in with your authorized administrator account.</p>
+<form id="loginForm">
+<label for="email">Admin Email</label>
+<input id="email" type="email" required autocomplete="username">
+<label for="password">Password</label>
+<input id="password" type="password" required autocomplete="current-password">
+<button id="loginButton" class="btn primary full" type="submit">Sign In</button>
+</form>
+<div id="loginMessage" class="message" aria-live="polite"></div>
+</section>
 
-  <section id="loginSection" class="panel login">
-    <div class="eyebrow">Restricted Access</div>
-    <h1>Admin Login</h1>
-    <p>Sign in with your authorized administrator account.</p>
+<section id="dashboard" class="hidden">
+<div class="top">
+<div>
+<div class="eyebrow">Administrative Dashboard</div>
+<h1>Vertex Control</h1>
+<p id="adminName">Administrator</p>
+</div>
+<button id="logoutButton" class="btn">Sign Out</button>
+</div>
 
-    <form id="loginForm">
-      <label for="email">Admin Email</label>
-      <input id="email" type="email" required autocomplete="username">
+<div class="tile-group">
+<div class="tile-group-title"><div class="eyebrow">01 / Investigation</div><h2>Investigation Management</h2></div>
+<div class="grid">
+<a class="tile" href="cases.html"><div class="eyebrow">Case Management</div><h3>Investigation Cases</h3><p>Review and manage submitted cases.</p></a>
+<a class="tile" href="member-cases.html"><div class="eyebrow">Case Review</div><h3>Member Investigations</h3><p>Review member investigation records.</p></a>
+</div>
+</div>
 
-      <label for="password">Password</label>
-      <input id="password" type="password" required autocomplete="current-password">
+<div class="tile-group">
+<div class="tile-group-title"><div class="eyebrow">02 / Membership</div><h2>Membership Management</h2></div>
+<div class="grid">
+<a class="tile" href="membership.html"><div class="eyebrow">Applications</div><h3>Membership Applications</h3><p>Review and manage applications.</p></a>
+<a class="tile" href="member-management.html"><div class="eyebrow">Community</div><h3>Member Management</h3><p>Manage member accounts and roles.</p></a>
+</div>
+</div>
 
-      <button id="loginButton" class="btn primary full" type="submit">
-        Sign In
-      </button>
-    </form>
+<div class="tile-group">
+<div class="tile-group-title"><div class="eyebrow">03 / Events</div><h2>Game Zone Control</h2></div>
+<div class="grid">
+<a class="tile" href="admin-game-zone.html"><div class="eyebrow">Game Administration</div><h3>Game Event Control</h3><p>Create, publish, edit and manage game events.</p></a>
+<a class="tile" href="admin-community.html"><div class="eyebrow">Community Administration</div><h3>Community Control</h3><p>Manage polls, publish results and moderate messages.</p></a>
+<a class="tile" href="admin-notifications.html"><div class="eyebrow">Notification Administration</div><h3>Notification Control</h3><p>Send announcements and notifications to members.</p></a>
+<a class="tile" href="notifications.html"><div class="eyebrow">Notifications</div><h3>Notification Center</h3><p>View notification records.</p></a>
+<a class="tile" href="game-zone.html"><div class="eyebrow">Public Preview</div><h3>Public Game Zone</h3><p>See the public game event page.</p></a>
+</div>
+</div>
 
-    <div id="loginMessage" class="message" aria-live="polite"></div>
-  </section>
-
-  <section id="dashboard" class="hidden">
-
-    <div class="top">
-      <div>
-        <div class="eyebrow">Administrative Dashboard</div>
-        <h1>Vertex Control</h1>
-        <p id="adminName">Administrator</p>
-      </div>
-      <button id="logoutButton" class="btn">Sign Out</button>
-    </div>
-
-    <div class="tile-group">
-      <div class="tile-group-title">
-        <div class="eyebrow">01 / Investigation</div>
-        <h2>Investigation Management</h2>
-      </div>
-
-      <div class="grid">
-        <a class="tile" href="cases.html">
-          <div class="eyebrow">Case Management</div>
-          <h3>Investigation Cases</h3>
-          <p>Review and manage submitted cases.</p>
-        </a>
-
-        <a class="tile" href="member-cases.html">
-          <div class="eyebrow">Case Review</div>
-          <h3>Member Investigations</h3>
-          <p>Review member investigation records.</p>
-        </a>
-      </div>
-    </div>
-
-    <div class="tile-group">
-      <div class="tile-group-title">
-        <div class="eyebrow">02 / Membership</div>
-        <h2>Membership Management</h2>
-      </div>
-
-      <div class="grid">
-        <a class="tile" href="membership.html">
-          <div class="eyebrow">Applications</div>
-          <h3>Membership Applications</h3>
-          <p>Review and manage applications.</p>
-        </a>
-
-        <a class="tile" href="member-management.html">
-          <div class="eyebrow">Community</div>
-          <h3>Member Management</h3>
-          <p>Manage member accounts and roles.</p>
-        </a>
-      </div>
-    </div>
-
-    <div class="tile-group">
-      <div class="tile-group-title">
-        <div class="eyebrow">03 / Events</div>
-        <h2>Game Zone Control</h2>
-      </div>
-
-      <div class="grid">
-        <a class="tile" href="admin-game-zone.html">
-          <div class="eyebrow">Game Administration</div>
-          <h3>Game Event Control</h3>
-          <p>Create, publish, edit and manage game events.</p>
-        </a>
-
-        <a class="tile" href="admin-community.html">
-          <div class="eyebrow">Community Administration</div>
-          <h3>Community Control</h3>
-          <p>Manage polls, publish results and moderate messages.</p>
-        </a>
-
-        <a class="tile" href="notifications.html">
-          <div class="eyebrow">Notifications</div>
-          <h3>Notification Center</h3>
-          <p>View notification records.</p>
-        </a>
-
-        <a class="tile" href="game-zone.html">
-          <div class="eyebrow">Public Preview</div>
-          <h3>Public Game Zone</h3>
-          <p>See the public game event page.</p>
-        </a>
-      </div>
-    </div>
-
-    <div class="tile-group">
-      <div class="tile-group-title">
-        <div class="eyebrow">04 / Other Projects</div>
-        <h2>Platform Management</h2>
-      </div>
-
-      <div class="grid">
-        <a class="tile" href="index.html">
-          <div class="eyebrow">Public Platform</div>
-          <h3>Vertex LabX Website</h3>
-          <p>Visit the main website.</p>
-        </a>
-
-        <div class="tile">
-          <div class="eyebrow">Publication</div>
-          <h3>Vertex Method</h3>
-          <p>Publication management is not connected yet.</p>
-        </div>
-
-        <div class="tile">
-          <div class="eyebrow">Public Record</div>
-          <h3>Achievements</h3>
-          <p>Achievement management is not connected yet.</p>
-        </div>
-      </div>
-    </div>
-
-    <p class="message">
-      Vertex LabX · Administrative Control Center.
-    </p>
-
-  </section>
-
+<div class="tile-group">
+<div class="tile-group-title"><div class="eyebrow">04 / Other Projects</div><h2>Platform Management</h2></div>
+<div class="grid">
+<a class="tile" href="index.html"><div class="eyebrow">Public Platform</div><h3>Vertex LabX Website</h3><p>Visit the main website.</p></a>
+<div class="tile"><div class="eyebrow">Publication</div><h3>Vertex Method</h3><p>Publication management is not connected yet.</p></div>
+<div class="tile"><div class="eyebrow">Public Record</div><h3>Achievements</h3><p>Achievement management is not connected yet.</p></div>
+</div>
+</div>
+<p class="message">Vertex LabX · Administrative Control Center.</p>
+</section>
 </main>
 
-<footer>
-  <div class="wrap">© 2026 Vertex LabX · Veritas in Vertex.</div>
-</footer>
+<footer><div class="wrap">© 2026 Vertex LabX · Veritas in Vertex.</div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
 const SUPABASE_URL='https://xnwnzhhtziejtnxtvfay.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
-
-const vertexSupabase=window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+const vertexSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
 const loginSection=document.getElementById('loginSection');
 const dashboard=document.getElementById('dashboard');
@@ -246,76 +125,56 @@ const loginMessage=document.getElementById('loginMessage');
 const loginButton=document.getElementById('loginButton');
 
 function showLogin(message=''){
-  dashboard.classList.add('hidden');
-  loginSection.classList.remove('hidden');
-  loginMessage.textContent=message;
+dashboard.classList.add('hidden');
+loginSection.classList.remove('hidden');
+loginMessage.textContent=message;
 }
 
 async function verifyAdmin(user){
-  const {data:profile,error}=await vertexSupabase
-    .from('profiles')
-    .select('display_name,role')
-    .eq('id',user.id)
-    .single();
+const {data:profile,error}=await vertexSupabase.from('profiles')
+.select('display_name,role').eq('id',user.id).single();
 
-  if(error||!profile||!['owner','admin'].includes(profile.role)){
-    await vertexSupabase.auth.signOut();
-    showLogin('Access denied. Admin permission required.');
-    return;
-  }
+const role=String(profile?.role||'').trim().toLowerCase();
 
-  loginSection.classList.add('hidden');
-  dashboard.classList.remove('hidden');
+if(error||!profile||!['owner','admin'].includes(role)){
+await vertexSupabase.auth.signOut();
+showLogin('Access denied. Admin permission required.');
+return;
+}
 
-  document.getElementById('adminName').textContent=
-    (profile.display_name||'Administrator')+' · '+profile.role.toUpperCase();
+loginSection.classList.add('hidden');
+dashboard.classList.remove('hidden');
+document.getElementById('adminName').textContent=
+(profile.display_name||'Administrator')+' · '+role.toUpperCase();
 }
 
 loginForm.addEventListener('submit',async(event)=>{
-  event.preventDefault();
-  loginButton.disabled=true;
-  loginMessage.textContent='Authenticating...';
-
-  const email=document.getElementById('email').value.trim();
-  const password=document.getElementById('password').value;
-
-  try{
-    const {data,error}=await vertexSupabase.auth.signInWithPassword({email,password});
-
-    if(error){
-      showLogin('Login failed. Check your email and password.');
-      return;
-    }
-
-    await verifyAdmin(data.user);
-  }catch(error){
-    showLogin('A connection error occurred. Please try again.');
-    console.error(error);
-  }finally{
-    loginButton.disabled=false;
-  }
+event.preventDefault();
+loginButton.disabled=true;
+loginMessage.textContent='Authenticating...';
+try{
+const email=document.getElementById('email').value.trim();
+const password=document.getElementById('password').value;
+const {data,error}=await vertexSupabase.auth.signInWithPassword({email,password});
+if(error){showLogin('Login failed. Check your email and password.');return;}
+await verifyAdmin(data.user);
+}catch(error){
+showLogin('A connection error occurred. Please try again.');
+console.error(error);
+}finally{loginButton.disabled=false;}
 });
 
 document.getElementById('logoutButton').addEventListener('click',async()=>{
-  await vertexSupabase.auth.signOut();
-  showLogin('You have signed out.');
+await vertexSupabase.auth.signOut();
+showLogin('You have signed out.');
 });
 
 async function checkExistingSession(){
-  const {data,error}=await vertexSupabase.auth.getSession();
-
-  if(error){
-    showLogin('Unable to verify session.');
-    return;
-  }
-
-  if(data.session){
-    await verifyAdmin(data.session.user);
-  }
+const {data,error}=await vertexSupabase.auth.getSession();
+if(error){showLogin('Unable to verify session.');return;}
+if(data.session)await verifyAdmin(data.session.user);
 }
-
 checkExistingSession();
 </script>
-
 </body>
 </html>
