@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>My Profile | Vertex LabX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b0b0c;--panel:#151517;--panel2:#1c1c1f;--line:#303034;--text:#f5f5f5;--muted:#99999f;--green:#55d69e;--red:#ff7373}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 6%}
+.logo{font-size:19px;font-weight:800;letter-spacing:1px}.logo span{color:var(--muted);font-weight:400}
+.container{width:min(850px,90%);margin:40px auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:25px;margin-bottom:18px}
+h1{font-size:27px;margin:0 0 10px}p{color:var(--muted);line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:25px}
+.info{background:var(--panel2);border:1px solid var(--line);padding:20px;border-radius:10px}
+.info small{display:block;color:var(--muted);margin-bottom:10px}
+.info strong{font-size:16px;overflow-wrap:anywhere}
+.status{display:inline-block;padding:6px 12px;border-radius:20px;font-size:12px}
+.active{background:#153426;color:var(--green)}.inactive{background:#351b1b;color:var(--red)}
+.btn{display:inline-block;background:var(--panel2);border:1px solid var(--line);color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600}
+#loading{text-align:center;padding:70px 10px;color:var(--muted)}
+.footer{text-align:center;color:#666;font-size:12px;padding:25px}
+@media(max-width:600px){header{padding:0 5%}.panel{padding:19px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">VERTEX <span>LABX</span></div>
+<a class="btn" href="member.html">Dashboard</a>
+</header>
+
+<main class="container">
+<div id="loading">Loading your profile...</div>
+<section id="content" class="panel" hidden>
+<h1>My Member Profile</h1>
+<p>Your membership information at Vertex LabX.</p>
+<div class="grid">
+<div class="info"><small>Display Name</small><strong id="name">—</strong></div>
+<div class="info"><small>Member Code</small><strong id="code">—</strong></div>
+<div class="info"><small>Profile Status</small><strong id="status">—</strong></div>
+<div class="info"><small>Account Email</small><strong id="email">—</strong></div>
+<div class="info"><small>Application ID</small><strong id="application">—</strong></div>
+<div class="info"><small>Member Since</small><strong id="created">—</strong></div>
+</div>
+</section>
+<div id="error" class="panel" hidden></div>
+</main>
+<div class="footer">VERTEX LABX · VERITAS IN VERTEX</div>
+
+<script>
+const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+async function initialize(){
+try{
+const {data:sessionData,error:sessionError}=await client.auth.getSession();
+if(sessionError)throw sessionError;
+const user=sessionData.session?.user;
+if(!user){location.href="member.html";return;}
+
+const {data:profileData,error:profileError}=await client.from("member_profiles")
+.select("id,auth_user_id,application_id,member_code,display_name,is_active,created_at")
+.eq("auth_user_id",user.id)
+.order("created_at",{ascending:false});
+
+if(profileError)throw profileError;
+
+let selectedId=null;
+try{selectedId=localStorage.getItem("vertex_selected_profile_"+user.id);}catch(e){}
+
+const profiles=profileData||[];
+const profile=profiles.find(p=>p.id===selectedId)||profiles.find(p=>p.is_active)||profiles[0];
+
+if(!profile)throw new Error("No member profile found for this account.");
+
+$("name").textContent=profile.display_name||"—";
+$("code").textContent=profile.member_code||"—";
+$("email").textContent=user.email||"—";
+$("application").textContent=profile.application_id||"—";
+$("created").textContent=profile.created_at?new Date(profile.created_at).toLocaleDateString():"—";
+$("status").innerHTML="";
+const badge=document.createElement("span");
+badge.className="status "+(profile.is_active?"active":"inactive");
+badge.textContent=profile.is_active?"ACTIVE":"INACTIVE";
+$("status").appendChild(badge);
+
+$("loading").hidden=true;
+$("content").hidden=false;
+}catch(error){
+console.error(error);
+$("loading").hidden=true;
+$("error").hidden=false;
+$("error").textContent="Unable to load profile: "+error.message;
+}
+}
+initialize();
+</script>
+</body>
+</html>
