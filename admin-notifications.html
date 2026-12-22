@@ -20,7 +20,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:17px 0 7px}
 input,textarea,select{width:100%;padding:12px;background:#202023;color:white;border:1px solid var(--line);border-radius:7px;font:inherit}
 textarea{min-height:100px;resize:vertical}
 button{padding:12px 17px;background:white;color:black;border:0;border-radius:7px;font-weight:700;cursor:pointer;margin-top:18px}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 #notice{display:none;padding:13px;margin-top:15px;border-radius:8px;overflow-wrap:anywhere}
 .error{display:block!important;background:#351c1c;color:#ffaaaa}
 .ok{display:block!important;background:#183324;color:#9be6b7}
@@ -73,89 +73,114 @@ const KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 const db=supabase.createClient(URL,KEY);
 
 const notice=document.getElementById("notice");
-function show(msg,type){
- notice.textContent=msg;
+const btn=document.getElementById("sendBtn");
+
+function show(message,type){
+ notice.textContent=message;
  notice.className=type;
 }
 
 async function init(){
- const {data:{session},error:authError}=await db.auth.getSession();
- if(authError||!session){
-  location.href="member.html";
-  return;
+ try{
+  const {data:{session},error:authError}=await db.auth.getSession();
+
+  if(authError)throw authError;
+  if(!session){
+   location.href="member.html";
+   return;
+  }
+
+  const {data:profile,error}=await db.from("profiles")
+   .select("role")
+   .eq("id",session.user.id)
+   .single();
+
+  if(error)throw error;
+
+  const role=String(profile?.role||"").trim().toLowerCase();
+
+  if(!["admin","owner"].includes(role)){
+   document.querySelector(".container").innerHTML="<h2>Admin access required.</h2>";
+   return;
+  }
+
+  const {data:members,error:memberError}=await db.from("profiles")
+   .select("id,display_name")
+   .eq("role","member")
+   .order("display_name");
+
+  if(memberError)throw memberError;
+
+  const select=document.getElementById("recipient");
+
+  (members||[]).forEach(member=>{
+   const option=document.createElement("option");
+   option.value=member.id;
+   option.textContent=member.display_name||"Member";
+   select.appendChild(option);
+  });
+
+  show("Admin verified. "+(members||[]).length+" member(s) loaded.","ok");
+
+ }catch(error){
+  show("Initialization failed: "+(error.message||JSON.stringify(error)),"error");
  }
-
- const {data:profile,error}=await db.from("profiles")
-  .select("role").eq("id",session.user.id).single();
-
- if(error||!profile||!["admin","owner"].includes(String(profile.role).toLowerCase())){
-  document.querySelector(".container").innerHTML=
-   "<h2>Admin access required.</h2>";
-  return;
- }
-
- const {data:members,error:memberError}=await db.from("profiles")
-  .select("id,display_name").eq("role","member")
-  .order("display_name");
-
- if(memberError){
-  show("Could not load members: "+memberError.message,"error");
-  return;
- }
-
- const select=document.getElementById("recipient");
- (members||[]).forEach(member=>{
-  const option=document.createElement("option");
-  option.value=member.id;
-  option.textContent=member.display_name||"Member";
-  select.appendChild(option);
- });
 }
 
 document.getElementById("notificationForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
- const btn=document.getElementById("sendBtn");
  btn.disabled=true;
  btn.textContent="Sending...";
+ notice.style.display="none";
 
  try{
   const recipient=document.getElementById("recipient").value;
   const title=document.getElementById("title").value.trim();
-  const body=document.getElementById("body").value.trim();
+  const message=document.getElementById("body").value.trim();
   const type=document.getElementById("type").value;
   const link=document.getElementById("link").value.trim();
 
-  if(!title||!body)throw new Error("Title and message are required.");
+  if(!title||!message)throw new Error("Title and message are required.");
 
   if(link&&!/^(https?:\/\/|\/|[a-zA-Z0-9_-]+\.html(?:[?#].*)?$)/.test(link)){
-   throw new Error("Enter a valid page link.");
+   throw new Error("Invalid target link.");
   }
 
-  let query=db.from("profiles").select("id").eq("role","member");
+  let query=db.from("profiles")
+   .select("id")
+   .eq("role","member");
 
-  if(recipient!=="all")query=query.eq("id",recipient);
+  if(recipient!=="all"){
+   query=query.eq("id",recipient);
+  }
 
   const {data:members,error:memberError}=await query;
-  if(memberError)throw memberError;
-  if(!members?.length)throw new Error("No recipients found.");
 
-  const rows=members.map(m=>({
-   user_id:m.id,
-   title,
-   body,
+  if(memberError)throw new Error("Could not load recipients: "+memberError.message);
+  if(!members||members.length===0)throw new Error("No members found. No notification was sent.");
+
+  const rows=members.map(member=>({
+   user_id:member.id,
+   title:title,
+   body:message,
    notification_type:type,
    target_url:link||null
   }));
 
-  const {error:insertError}=await db.from("vlx_notifications").insert(rows);
-  if(insertError)throw insertError;
+  const {error:insertError}=await db
+   .from("vlx_notifications")
+   .insert(rows);
 
-  show("Notification sent successfully to "+members.length+" member(s).","ok");
-  document.getElementById("notificationForm").reset();
+  if(insertError){
+   throw new Error("Notification insert failed: "+insertError.message+
+    (insertError.code?" | Code: "+insertError.code:""));
+  }
 
- }catch(err){
-  show(err.message||"Something went wrong.","error");
+  show("SUCCESS! Notification sent to "+members.length+" member(s). Form data has been kept. Check the member inbox now.","ok");
+
+ }catch(error){
+  show("FAILED: "+(error.message||"Unknown error")+". Your form data has been preserved.","error");
  }finally{
   btn.disabled=false;
   btn.textContent="Send Notification";
