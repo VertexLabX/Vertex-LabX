@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0b0c">
 <title>My Profile | Vertex LabX</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -16,77 +15,53 @@
 --green:#55d69e;--red:#ff7373;--accent:#c6b5ff
 }
 *{box-sizing:border-box}
-body{
-margin:0;background:var(--bg);color:var(--text);
-font-family:Arial,sans-serif;min-height:100vh
-}
-header{
-min-height:68px;border-bottom:1px solid var(--line);
-display:flex;align-items:center;justify-content:space-between;
-gap:12px;padding:12px 6%;flex-wrap:wrap
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{min-height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 6%;flex-wrap:wrap}
 .logo{font-size:19px;font-weight:800;letter-spacing:1px}
 .logo span{color:var(--muted);font-weight:400}
 .container{width:min(850px,90%);margin:40px auto}
-.panel{
-background:var(--panel);border:1px solid var(--line);
-border-radius:14px;padding:25px;margin-bottom:18px
-}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:25px;margin-bottom:18px}
 h1{font-size:27px;margin:0 0 10px}
 h2{font-size:18px}
 p{color:var(--muted);line-height:1.6}
-.grid{
-display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-gap:14px;margin-top:25px
-}
-.info{
-background:var(--panel2);border:1px solid var(--line);
-padding:20px;border-radius:10px;min-width:0
-}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:25px}
+.info{background:var(--panel2);border:1px solid var(--line);padding:20px;border-radius:10px;min-width:0}
 .info small{display:block;color:var(--muted);margin-bottom:10px}
 .info strong{font-size:15px;overflow-wrap:anywhere}
-.status{
-display:inline-block;padding:6px 12px;
-border-radius:20px;font-size:12px
-}
+.status{display:inline-block;padding:6px 12px;border-radius:20px;font-size:12px}
 .active{background:#153426;color:var(--green)}
 .inactive{background:#351b1b;color:var(--red)}
-.btn{
-display:inline-block;background:var(--panel2);
-border:1px solid var(--line);color:white;
-padding:11px 17px;border-radius:8px;
-text-decoration:none;font-weight:600;cursor:pointer
-}
+.btn{display:inline-block;background:var(--panel2);border:1px solid var(--line);color:white;padding:11px 17px;border-radius:8px;text-decoration:none;font-weight:600;cursor:pointer;font:inherit}
 .btn:hover{border-color:#888}
-select{
-width:100%;padding:13px;background:var(--panel2);
-color:white;border:1px solid #45454b;border-radius:8px;
-font:inherit;margin-top:10px
-}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.danger{color:var(--red)}
+select{width:100%;padding:13px;background:var(--panel2);color:white;border:1px solid #45454b;border-radius:8px;font:inherit;margin-top:10px}
 #loading{text-align:center;padding:70px 10px;color:var(--muted)}
 #error{color:var(--red);overflow-wrap:anywhere}
 .footer{text-align:center;color:#666;font-size:12px;padding:25px}
-.section-label{
-font-size:12px;color:var(--accent);
-text-transform:uppercase;letter-spacing:1px;margin-top:25px
-}
+.section-label{font-size:12px;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-top:25px}
+.photo-area{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:22px}
+.avatar{width:125px;height:125px;border-radius:50%;object-fit:cover;border:2px solid var(--line);background:var(--panel2)}
+.photo-actions{display:flex;gap:10px;flex-wrap:wrap}
+.photo-help{font-size:12px;margin-top:12px}
+#photoMessage{font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+#photoInput{display:none}
 @media(max-width:600px){
 header{padding:12px 5%}
 .panel{padding:19px}
 h1{font-size:23px}
+.photo-area{gap:16px}
 }
 </style>
 </head>
 
 <body>
-
 <header>
 <div class="logo">VERTEX <span>LABX</span></div>
 <a class="btn" href="member.html">Dashboard</a>
 </header>
 
 <main class="container">
-
 <div id="loading">Loading your profile...</div>
 
 <section id="switcherPanel" class="panel" hidden>
@@ -96,88 +71,64 @@ h1{font-size:23px}
 </section>
 
 <section id="content" class="panel" hidden>
-
 <h1>My Member Profile</h1>
 <p>Your membership information at Vertex LabX.</p>
 
+<div class="section-label">Profile Picture</div>
+
+<div class="photo-area">
+<img id="avatar" class="avatar" alt="Profile picture">
+<div>
+<div class="photo-actions">
+<label class="btn" for="photoInput" id="uploadLabel">Choose Photo</label>
+<button class="btn danger" id="removePhotoBtn" type="button">Remove Photo</button>
+</div>
+<input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp">
+<p class="photo-help">JPG, PNG or WebP. Maximum size: 2 MB.</p>
+<div id="photoMessage"></div>
+</div>
+</div>
+
 <div class="section-label">Membership Information</div>
-
 <div class="grid">
-<div class="info">
-<small>Display Name</small>
-<strong id="name">—</strong>
-</div>
-
-<div class="info">
-<small>Member Code</small>
-<strong id="code">—</strong>
-</div>
-
-<div class="info">
-<small>Profile Status</small>
-<strong id="status">—</strong>
-</div>
-
-<div class="info">
-<small>Application ID</small>
-<strong id="application">—</strong>
-</div>
-
-<div class="info">
-<small>Member Since</small>
-<strong id="created">—</strong>
-</div>
+<div class="info"><small>Display Name</small><strong id="name">—</strong></div>
+<div class="info"><small>Member Code</small><strong id="code">—</strong></div>
+<div class="info"><small>Profile Status</small><strong id="status">—</strong></div>
+<div class="info"><small>Application ID</small><strong id="application">—</strong></div>
+<div class="info"><small>Member Since</small><strong id="created">—</strong></div>
 </div>
 
 <div class="section-label">Account Information</div>
-
 <div class="grid">
-<div class="info">
-<small>Account Email</small>
-<strong id="email">—</strong>
+<div class="info"><small>Account Email</small><strong id="email">—</strong></div>
+<div class="info"><small>Account ID</small><strong id="accountId">—</strong></div>
+<div class="info"><small>Profile ID</small><strong id="profileId">—</strong></div>
 </div>
-
-<div class="info">
-<small>Account ID</small>
-<strong id="accountId">—</strong>
-</div>
-
-<div class="info">
-<small>Profile ID</small>
-<strong id="profileId">—</strong>
-</div>
-</div>
-
 </section>
 
 <div id="error" class="panel" hidden></div>
-
 </main>
 
 <div class="footer">VERTEX LABX · VERITAS IN VERTEX</div>
 
 <script>
-const SUPABASE_URL =
-"https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const BUCKET="profile-photos";
 
-const SUPABASE_KEY =
-"sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
 
-const client = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
-);
-
-const $ = id => document.getElementById(id);
-
-let profiles = [];
-let user = null;
+let profiles=[];
+let user=null;
+let selectedProfile=null;
+let currentPhotoPath=null;
+let busy=false;
 
 function displayDate(value){
 if(!value)return "—";
 const date=new Date(value);
-return isNaN(date.getTime())
-?"—":date.toLocaleDateString();
+return isNaN(date.getTime())?"—":date.toLocaleDateString();
 }
 
 function showError(error){
@@ -186,11 +137,49 @@ $("loading").hidden=true;
 $("switcherPanel").hidden=true;
 $("content").hidden=true;
 $("error").hidden=false;
-$("error").textContent=
-"Unable to load profile: "+error.message;
+$("error").textContent="Unable to load profile: "+error.message;
+}
+
+function showPhotoMessage(message,isError=false){
+$("photoMessage").textContent=message;
+$("photoMessage").style.color=isError?"#ff7373":"#55d69e";
+}
+
+function photoPath(profile){
+return user.id+"/"+profile.id+"/avatar";
+}
+
+function updateAvatar(url){
+$("avatar").src=url||"";
+$("avatar").style.visibility=url?"visible":"hidden";
+}
+
+async function loadPhoto(profile){
+currentPhotoPath=null;
+updateAvatar("");
+
+if(!profile.avatar_url)return;
+
+const path=photoPath(profile);
+currentPhotoPath=path;
+
+const {data,error}=await client.storage
+.from(BUCKET)
+.createSignedUrl(path,3600);
+
+if(error){
+console.error("Photo loading error:",error);
+showPhotoMessage("Could not load profile picture.",true);
+return;
+}
+
+if(selectedProfile?.id===profile.id){
+updateAvatar(data.signedUrl);
+}
 }
 
 function renderProfile(profile){
+selectedProfile=profile;
 
 $("name").textContent=profile.display_name||"—";
 $("code").textContent=profile.member_code||"—";
@@ -201,46 +190,147 @@ $("accountId").textContent=user.id;
 $("profileId").textContent=profile.id;
 
 const status=document.createElement("span");
-status.className="status "+
-(profile.is_active?"active":"inactive");
+status.className="status "+(profile.is_active?"active":"inactive");
 status.textContent=profile.is_active?"ACTIVE":"INACTIVE";
-
 $("status").replaceChildren(status);
+
+$("photoInput").value="";
+$("uploadLabel").textContent="Choose Photo";
+$("removePhotoBtn").disabled=!profile.avatar_url;
+$("uploadLabel").style.opacity=profile.is_active?"1":".5";
+$("uploadLabel").style.pointerEvents=profile.is_active?"auto":"none";
+$("photoInput").disabled=!profile.is_active;
+
+showPhotoMessage(profile.is_active?"Your profile picture is visible to directory members.":"This profile is inactive.");
+loadPhoto(profile);
 
 $("loading").hidden=true;
 $("error").hidden=true;
 $("content").hidden=false;
 }
 
-function selectProfile(profileId){
-
+async function selectProfile(profileId){
 const profile=profiles.find(p=>p.id===profileId);
 if(!profile)return;
 
 try{
-localStorage.setItem(
-"vertex_selected_profile_"+user.id,
-profile.id
-);
-}catch(error){
-console.warn("Local storage unavailable.");
-}
+localStorage.setItem("vertex_selected_profile_"+user.id,profile.id);
+}catch(error){}
 
 $("profileSelect").value=profile.id;
+showPhotoMessage("Loading profile picture...");
 renderProfile(profile);
 }
 
-async function initialize(){
+async function uploadPhoto(file){
+if(busy||!selectedProfile||!selectedProfile.is_active)return;
+
+if(!file)return;
+
+const allowed=["image/jpeg","image/png","image/webp"];
+if(!allowed.includes(file.type)){
+showPhotoMessage("Please select a JPG, PNG or WebP image.",true);
+$("photoInput").value="";
+return;
+}
+
+if(file.size>2*1024*1024){
+showPhotoMessage("Image must be 2 MB or smaller.",true);
+$("photoInput").value="";
+return;
+}
+
+busy=true;
+$("uploadLabel").textContent="Uploading...";
+$("removePhotoBtn").disabled=true;
 
 try{
+const path=photoPath(selectedProfile);
 
-const {data:sessionData,error:sessionError}=
-await client.auth.getSession();
+const {error:uploadError}=await client.storage
+.from(BUCKET)
+.upload(path,file,{
+upsert:true,
+contentType:file.type,
+cacheControl:"3600"
+});
 
+if(uploadError)throw uploadError;
+
+const {error:updateError}=await client
+.from("member_profiles")
+.update({avatar_url:path})
+.eq("id",selectedProfile.id)
+.eq("auth_user_id",user.id);
+
+if(updateError)throw updateError;
+
+selectedProfile.avatar_url=path;
+const index=profiles.findIndex(p=>p.id===selectedProfile.id);
+if(index!==-1)profiles[index].avatar_url=path;
+
+showPhotoMessage("Profile picture updated successfully.");
+await loadPhoto(selectedProfile);
+
+}catch(error){
+console.error(error);
+showPhotoMessage("Upload failed: "+error.message,true);
+}finally{
+busy=false;
+$("uploadLabel").textContent="Choose Photo";
+$("removePhotoBtn").disabled=!selectedProfile?.avatar_url;
+$("photoInput").value="";
+}
+}
+
+async function removePhoto(){
+if(busy||!selectedProfile?.avatar_url)return;
+
+if(!confirm("Remove your profile picture?"))return;
+
+busy=true;
+$("removePhotoBtn").disabled=true;
+
+try{
+const path=photoPath(selectedProfile);
+
+const {error:deleteError}=await client.storage
+.from(BUCKET)
+.remove([path]);
+
+if(deleteError)throw deleteError;
+
+const {error:updateError}=await client
+.from("member_profiles")
+.update({avatar_url:null})
+.eq("id",selectedProfile.id)
+.eq("auth_user_id",user.id);
+
+if(updateError)throw updateError;
+
+selectedProfile.avatar_url=null;
+const index=profiles.findIndex(p=>p.id===selectedProfile.id);
+if(index!==-1)profiles[index].avatar_url=null;
+
+updateAvatar("");
+currentPhotoPath=null;
+showPhotoMessage("Profile picture removed.");
+
+}catch(error){
+console.error(error);
+showPhotoMessage("Could not remove picture: "+error.message,true);
+}finally{
+busy=false;
+$("removePhotoBtn").disabled=!selectedProfile?.avatar_url;
+}
+}
+
+async function initialize(){
+try{
+const {data:sessionData,error:sessionError}=await client.auth.getSession();
 if(sessionError)throw sessionError;
 
 user=sessionData.session?.user;
-
 if(!user){
 location.href="member.html";
 return;
@@ -248,79 +338,55 @@ return;
 
 const {data,error}=await client
 .from("member_profiles")
-.select(`
-id,
-auth_user_id,
-application_id,
-member_code,
-display_name,
-is_active,
-created_at
-`)
+.select("id,auth_user_id,application_id,member_code,display_name,is_active,created_at,avatar_url")
 .eq("auth_user_id",user.id)
 .order("created_at",{ascending:false});
 
 if(error)throw error;
 
 profiles=data||[];
-
-if(!profiles.length){
-throw new Error(
-"No member profile found for this account."
-);
-}
-
-// PROFILE SELECTOR
+if(!profiles.length)throw new Error("No member profile found for this account.");
 
 const selector=$("profileSelect");
 selector.replaceChildren();
 
-profiles.forEach((profile,index)=>{
-
+profiles.forEach(profile=>{
 const option=document.createElement("option");
 option.value=profile.id;
-
-option.textContent=
-(profile.display_name||"Unnamed Member")+
+option.textContent=(profile.display_name||"Unnamed Member")+
 " — "+(profile.member_code||"No Code")+
 (profile.is_active?"":" (Inactive)");
-
 selector.appendChild(option);
 });
 
-if(profiles.length>1){
-$("switcherPanel").hidden=false;
-}
+$("switcherPanel").hidden=profiles.length<=1;
 
 let selectedId=null;
-
 try{
-selectedId=localStorage.getItem(
-"vertex_selected_profile_"+user.id
-);
+selectedId=localStorage.getItem("vertex_selected_profile_"+user.id);
 }catch(error){}
 
-let selectedProfile=
-profiles.find(p=>p.id===selectedId);
+let selected=profiles.find(p=>p.id===selectedId);
+if(!selected)selected=profiles.find(p=>p.is_active===true)||profiles[0];
 
-if(!selectedProfile){
-selectedProfile=
-profiles.find(p=>p.is_active===true)||profiles[0];
-}
-
-selector.addEventListener("change",()=>{
+$("profileSelect").addEventListener("change",()=>{
 selectProfile(selector.value);
 });
 
-selectProfile(selectedProfile.id);
+await selectProfile(selected.id);
 
 }catch(error){
 showError(error);
 }
 }
 
+$("photoInput").addEventListener("change",event=>{
+uploadPhoto(event.target.files?.[0]);
+});
+
+$("removePhotoBtn").addEventListener("click",removePhoto);
+
 initialize();
 </script>
-
 </body>
 </html>
