@@ -89,6 +89,7 @@ footer{text-align:center;color:#666;font-size:12px;padding:30px}
 
   <div class="field">
     <label>Options</label>
+    <p class="muted">Minimum 2 options. No fixed maximum limit.</p>
     <div id="pollOptions">
       <input class="poll-option-input" maxlength="150" placeholder="Option 1">
       <input class="poll-option-input" maxlength="150" placeholder="Option 2">
@@ -465,24 +466,24 @@ $('sendBtn').addEventListener('click',async()=>{
   }
 });
 
+function $$(className){
+  return [...document.querySelectorAll('.'+className)];
+}
+
+/* Unlimited poll options: no fixed six-option restriction */
 $('addOptionBtn').addEventListener('click',()=>{
   const existing=$$('poll-option-input');
-
-  if(existing.length>=6){
-    pollStatus('Maximum 6 options allowed.','error');
-    return;
-  }
 
   const input=document.createElement('input');
   input.className='poll-option-input';
   input.maxLength=150;
   input.placeholder='Option '+(existing.length+1);
-  $('pollOptions').appendChild(input);
-});
 
-function $$(className){
-  return [...document.querySelectorAll('.'+className)];
-}
+  $('pollOptions').appendChild(input);
+  input.focus();
+
+  pollStatus('');
+});
 
 $('createPollBtn').addEventListener('click',async()=>{
   const question=$('pollQuestion').value.trim();
