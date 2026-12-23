@@ -99,6 +99,7 @@ footer{text-align:center;color:#666;font-size:12px;padding:28px}
 @media(max-width:600px){
   body{padding:12px}.panel{padding:14px}
   .filters{grid-template-columns:1fr}
+  header>div:last-child{display:flex;flex-wrap:wrap;gap:7px}
 }
 </style>
 </head>
@@ -224,10 +225,12 @@ let currentUser = null;
 let activeProfile = null;
 let allCases = [];
 let selectedCase = null;
-let attachmentRequestId = 0;
+
+let detailRequestId = 0;
 let isInitializing = false;
 let isLoading = false;
 let isSubmitting = false;
+let isLoggingOut = false;
 
 function setMessage(message){
   $('message').textContent = message;
@@ -245,7 +248,9 @@ function setDetail(id,value){
 
 function formatDate(value){
   if(!value) return 'Not available';
+
   const date = new Date(value);
+
   return Number.isNaN(date.getTime())
     ? 'Not available'
     : date.toLocaleString();
@@ -259,17 +264,40 @@ function formatStatus(status){
     rejected:'Rejected',
     solved:'Solved'
   };
+
   return labels[status] || showValue(status);
 }
 
-async function initialize(){
-  if(isInitializing) return;
-  isInitializing = true;
+function setUpdateMessage(message,type='muted'){
+  $('updateMessage').textContent = message;
+  $('updateMessage').className = type;
+}
 
+function clearCaseDetails(){
+  detailRequestId++;
+  selectedCase = null;
+
+  $('detailPanel').classList.add('hidden');
+  $('attachmentList').textContent =
+    'Open a case to load attachments.';
+  $('updateHistory').textContent =
+    'Open a case to view updates.';
+  $('updateInput').value = '';
+  $('charCount').textContent = '0 / 10000';
+  setUpdateMessage('');
+}
+
+// AUTHENTICATION AND MEMBER ACCESS
+
+async function initialize(){
+  if(isInitializing || isLoggingOut) return;
+
+  isInitializing = true;
   setMessage('Checking login...');
 
   try{
     const {data,error} = await db.auth.getSession();
+
     if(error) throw error;
 
     if(!data.session){
@@ -280,6 +308,7 @@ async function initialize(){
     currentUser = data.session.user;
 
     let selectedId;
+
     try{
       selectedId = localStorage.getItem(
         'vertex_selected_profile_' + currentUser.id
@@ -305,8 +334,11 @@ async function initialize(){
     if(profileError) throw profileError;
 
     if(!profile){
-      $('profileInfo').textContent = 'Profile unavailable or inactive.';
-      setMessage('Return to your dashboard and select an active profile.');
+      $('profileInfo').textContent =
+        'Profile unavailable or inactive.';
+      setMessage(
+        'Return to your dashboard and select an active profile.'
+      );
       return;
     }
 
@@ -319,23 +351,26 @@ async function initialize(){
     await loadCases();
 
   }catch(error){
+    console.error('Initialization failed:',error);
     setMessage('Initialization failed: ' + error.message);
+
   }finally{
     isInitializing = false;
   }
 }
 
+// LOAD ASSIGNED CASES
+
 async function loadCases(){
-  if(!currentUser || isLoading) return;
+  if(!currentUser || isLoading || isLoggingOut) return;
 
   isLoading = true;
   $('refreshBtn').disabled = true;
+
   setMessage('Loading your assigned cases...');
   $('caseList').replaceChildren();
 
-  attachmentRequestId++;
-  selectedCase = null;
-  $('detailPanel').classList.add('hidden');
+  clearCaseDetails();
 
   try{
     const results = [];
@@ -359,6 +394,7 @@ async function loadCases(){
       results.push(...batch);
 
       if(batch.length < pageSize) break;
+
       from += pageSize;
     }
 
@@ -366,12 +402,16 @@ async function loadCases(){
     renderCases();
 
   }catch(error){
+    console.error('Case loading failed:',error);
     setMessage('Could not load cases: ' + error.message);
+
   }finally{
     isLoading = false;
     $('refreshBtn').disabled = false;
   }
 }
+
+// RENDER CASE LIST
 
 function renderCases(){
   const search = $('searchInput').value.trim().toLowerCase();
@@ -393,9 +433,11 @@ function renderCases(){
   if(!filtered.length){
     const empty = document.createElement('div');
     empty.className = 'empty';
+
     empty.textContent = allCases.length
       ? 'No cases match your search or filter.'
       : 'No cases have been assigned to your account yet.';
+
     list.appendChild(empty);
     return;
   }
@@ -423,14 +465,23 @@ function renderCases(){
     left.append(code,title,category);
 
     const tag = document.createElement('span');
-    tag.className = 'tag ' + String(item.status || '');
+    const allowedStatuses = [
+      'pending','under_review','accepted','rejected','solved'
+    ];
+
+    tag.className = 'tag' +
+      (allowedStatuses.includes(item.status)
+        ? ' ' + item.status
+        : '');
+
     tag.textContent = formatStatus(item.status);
 
     top.append(left,tag);
 
     const date = document.createElement('p');
     date.className = 'muted';
-    date.textContent = 'Submitted: ' + formatDate(item.created_at);
+    date.textContent =
+      'Submitted: ' + formatDate(item.created_at);
 
     const button = document.createElement('button');
     button.textContent = 'View Case';
@@ -441,13 +492,18 @@ function renderCases(){
   });
 }
 
+// OPEN CASE DETAILS
+
 async function openCase(id){
+  if(!currentUser || isLoggingOut) return;
+
   const item = allCases.find(c => c.id === id);
 
   if(!item || item.assigned_member !== currentUser.id) return;
 
   selectedCase = item;
-  const requestId = ++attachmentRequestId;
+
+  const requestId = ++detailRequestId;
 
   setDetail('detailCode',item.case_code);
   setDetail('detailTitle',item.title);
@@ -459,7 +515,7 @@ async function openCase(id){
 
   $('updateInput').value = '';
   $('charCount').textContent = '0 / 10000';
-  $('updateMessage').textContent = '';
+  setUpdateMessage('');
 
   $('detailPanel').classList.remove('hidden');
   $('attachmentList').textContent = 'Loading attachments...';
@@ -476,7 +532,7 @@ async function openCase(id){
   ]);
 }
 
-// ATTACHMENTS
+// LOAD ATTACHMENTS
 
 async function loadAttachments(caseId,requestId){
   const container = $('attachmentList');
@@ -487,15 +543,20 @@ async function loadAttachments(caseId,requestId){
       {body:{case_id:caseId}}
     );
 
-    if(requestId !== attachmentRequestId) return;
+    if(requestId !== detailRequestId) return;
 
     if(error || !data || !data.success){
       container.textContent =
-        data?.error || error?.message || 'Could not load attachments.';
+        data?.error ||
+        error?.message ||
+        'Could not load attachments.';
       return;
     }
 
-    const files = Array.isArray(data.files) ? data.files : [];
+    const files = Array.isArray(data.files)
+      ? data.files
+      : [];
+
     container.replaceChildren();
 
     if(!files.length){
@@ -510,6 +571,7 @@ async function loadAttachments(caseId,requestId){
       const name = document.createElement('p');
       name.className = 'attachment-name';
       name.textContent = file.file_name || 'Unnamed file';
+
       wrapper.appendChild(name);
 
       const type = String(file.file_type || '').toLowerCase();
@@ -517,33 +579,42 @@ async function loadAttachments(caseId,requestId){
 
       if(url && type.startsWith('image/')){
         const img = document.createElement('img');
+
         img.src = url;
         img.alt = file.file_name || 'Case attachment';
         img.className = 'attachment-preview';
         img.loading = 'lazy';
+
         wrapper.appendChild(img);
 
       }else if(url && type.startsWith('video/')){
         const video = document.createElement('video');
+
         video.src = url;
         video.controls = true;
         video.preload = 'metadata';
         video.className = 'attachment-preview';
+
         wrapper.appendChild(video);
       }
 
       if(url){
         const link = document.createElement('a');
+
         link.href = url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         link.textContent = 'View / Download';
         link.className = 'attachment-link';
+
         wrapper.appendChild(link);
+
       }else{
         const warning = document.createElement('p');
+
         warning.className = 'muted';
         warning.textContent = 'File link unavailable.';
+
         wrapper.appendChild(warning);
       }
 
@@ -551,12 +622,15 @@ async function loadAttachments(caseId,requestId){
     });
 
   }catch(error){
-    if(requestId !== attachmentRequestId) return;
-    container.textContent = 'Attachment loading failed: ' + error.message;
+    if(requestId !== detailRequestId) return;
+
+    console.error('Attachment loading failed:',error);
+    container.textContent =
+      'Attachment loading failed: ' + error.message;
   }
 }
 
-// INVESTIGATION UPDATE HISTORY
+// LOAD INVESTIGATION UPDATE HISTORY
 
 async function loadUpdates(caseId,requestId){
   const container = $('updateHistory');
@@ -569,13 +643,15 @@ async function loadUpdates(caseId,requestId){
       .eq('member_id',currentUser.id)
       .order('created_at',{ascending:false});
 
-    if(requestId !== attachmentRequestId) return;
+    if(requestId !== detailRequestId) return;
+
     if(error) throw error;
 
     container.replaceChildren();
 
     if(!data || !data.length){
-      container.textContent = 'No investigation updates submitted yet.';
+      container.textContent =
+        'No investigation updates submitted yet.';
       return;
     }
 
@@ -596,12 +672,15 @@ async function loadUpdates(caseId,requestId){
     });
 
   }catch(error){
-    if(requestId !== attachmentRequestId) return;
-    container.textContent = 'Could not load updates: ' + error.message;
+    if(requestId !== detailRequestId) return;
+
+    console.error('Update history loading failed:',error);
+    container.textContent =
+      'Could not load updates: ' + error.message;
   }
 }
 
-// SECURE ADMIN NOTIFICATION THROUGH DATABASE FUNCTION
+// ADMIN NOTIFICATION RPC
 
 async function notifyAdminsAboutUpdate(updateId){
   const {error} = await db.rpc(
@@ -618,24 +697,32 @@ async function notifyAdminsAboutUpdate(updateId){
 // SUBMIT INVESTIGATION UPDATE
 
 async function submitUpdate(){
-  if(isSubmitting || !selectedCase || !currentUser) return;
+  if(isSubmitting || !selectedCase || !currentUser || isLoggingOut){
+    return;
+  }
 
-  if(selectedCase.assigned_member !== currentUser.id){
-    $('updateMessage').textContent =
-      'This case is not assigned to your account.';
+  const submittedCase = selectedCase;
+
+  if(submittedCase.assigned_member !== currentUser.id){
+    setUpdateMessage(
+      'This case is not assigned to your account.',
+      'error'
+    );
     return;
   }
 
   const updateText = $('updateInput').value.trim();
 
   if(!updateText){
-    $('updateMessage').textContent =
-      'Please write an investigation update.';
+    setUpdateMessage(
+      'Please write an investigation update.',
+      'error'
+    );
     return;
   }
 
   if(updateText.length > 10000){
-    $('updateMessage').textContent = 'Update is too long.';
+    setUpdateMessage('Update is too long.','error');
     return;
   }
 
@@ -644,17 +731,18 @@ async function submitUpdate(){
   const button = $('submitUpdateBtn');
   button.disabled = true;
   button.textContent = 'Submitting...';
-  $('updateMessage').textContent = 'Submitting your update...';
-  $('updateMessage').className = 'muted';
 
-  const submittedCase = selectedCase;
+  setUpdateMessage('Submitting your update...');
+
+  const submittedCaseId = submittedCase.id;
 
   try{
-    // 1. Save investigation update and retrieve its ID.
+    // 1. Save the update.
+
     const {data:insertedUpdate,error:updateError} = await db
       .from('case_investigation_updates')
       .insert({
-        case_id:submittedCase.id,
+        case_id:submittedCaseId,
         member_id:currentUser.id,
         update_text:updateText
       })
@@ -667,42 +755,56 @@ async function submitUpdate(){
       throw new Error('Update ID was not returned.');
     }
 
-    $('updateInput').value = '';
-    $('charCount').textContent = '0 / 10000';
+    // Clear the input only if the same case is still open.
 
-    $('updateMessage').textContent =
-      'Update submitted. Sending admin notifications...';
+    if(selectedCase?.id === submittedCaseId){
+      $('updateInput').value = '';
+      $('charCount').textContent = '0 / 10000';
+      setUpdateMessage(
+        'Update submitted. Sending admin notifications...'
+      );
 
-    // 2. Refresh update history.
-    const requestId = attachmentRequestId;
-    await loadUpdates(submittedCase.id,requestId);
+      const requestId = detailRequestId;
 
-    // 3. Notify Admin and Owner through secure RPC.
+      await loadUpdates(submittedCaseId,requestId);
+    }
+
+    // 2. Notify administrators.
+
     try{
       await notifyAdminsAboutUpdate(insertedUpdate.id);
 
-      $('updateMessage').textContent =
-        'Update submitted successfully. Admins and Owners notified.';
-
-      $('updateMessage').className = 'muted success';
+      if(selectedCase?.id === submittedCaseId){
+        setUpdateMessage(
+          'Update submitted successfully. Admins and Owners notified.',
+          'success'
+        );
+      }
 
     }catch(notificationError){
-      console.error('Admin notification failed:',notificationError);
+      console.error(
+        'Admin notification failed:',
+        notificationError
+      );
 
-      $('updateMessage').textContent =
-        'Update submitted successfully, but notification failed: ' +
-        notificationError.message;
-
-      $('updateMessage').className = 'muted error';
+      if(selectedCase?.id === submittedCaseId){
+        setUpdateMessage(
+          'Update submitted successfully, but notification failed: ' +
+          notificationError.message,
+          'error'
+        );
+      }
     }
 
   }catch(error){
     console.error('Update submission failed:',error);
 
-    $('updateMessage').textContent =
-      'Submission failed: ' + error.message;
-
-    $('updateMessage').className = 'muted error';
+    if(selectedCase?.id === submittedCaseId){
+      setUpdateMessage(
+        'Submission failed: ' + error.message,
+        'error'
+      );
+    }
 
   }finally{
     isSubmitting = false;
@@ -711,12 +813,17 @@ async function submitUpdate(){
   }
 }
 
-// EVENTS
+// EVENT LISTENERS
 
 $('searchInput').addEventListener('input',renderCases);
 $('statusFilter').addEventListener('change',renderCases);
+
 $('refreshBtn').addEventListener('click',loadCases);
-$('submitUpdateBtn').addEventListener('click',submitUpdate);
+
+$('submitUpdateBtn').addEventListener(
+  'click',
+  submitUpdate
+);
 
 $('updateInput').addEventListener('input',() => {
   $('charCount').textContent =
@@ -724,24 +831,45 @@ $('updateInput').addEventListener('input',() => {
 });
 
 $('closeBtn').addEventListener('click',() => {
-  attachmentRequestId++;
-  selectedCase = null;
-  $('attachmentList').textContent = 'Open a case to load attachments.';
-  $('updateHistory').textContent = 'Open a case to view updates.';
-  $('detailPanel').classList.add('hidden');
+  clearCaseDetails();
 });
 
 $('logoutBtn').addEventListener('click',async () => {
+  if(isLoggingOut) return;
+
+  isLoggingOut = true;
   $('logoutBtn').disabled = true;
-  await db.auth.signOut();
-  location.replace('member.html');
+  $('refreshBtn').disabled = true;
+  $('submitUpdateBtn').disabled = true;
+
+  try{
+    const {error} = await db.auth.signOut();
+
+    if(error) throw error;
+
+    location.replace('member.html');
+
+  }catch(error){
+    console.error('Logout failed:',error);
+
+    isLoggingOut = false;
+    $('logoutBtn').disabled = false;
+    $('refreshBtn').disabled = false;
+    $('submitUpdateBtn').disabled = false;
+
+    setMessage('Logout failed: ' + error.message);
+  }
 });
 
+// AUTH STATE
+
 db.auth.onAuthStateChange(event => {
-  if(event === 'SIGNED_OUT'){
+  if(event === 'SIGNED_OUT' && !isLoggingOut){
     location.replace('member.html');
   }
 });
+
+// START
 
 initialize();
 </script>
