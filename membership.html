@@ -14,8 +14,11 @@
   --line:#303034;
   --text:#f5f5f5;
   --muted:#99999f;
+  --success:#72d49a;
+  --danger:#ff7777;
 }
 * { box-sizing:border-box; }
+
 body {
   margin:0;
   padding:20px;
@@ -23,7 +26,9 @@ body {
   color:var(--text);
   font-family:Arial,sans-serif;
 }
+
 .container { max-width:1100px; margin:auto; }
+
 header {
   display:flex;
   justify-content:space-between;
@@ -33,11 +38,14 @@ header {
   border-bottom:1px solid var(--line);
   padding-bottom:20px;
 }
+
 h1 { font-size:24px; margin:0; }
 h2 { font-size:20px; }
 h3 { font-size:16px; }
 p { line-height:1.6; }
+
 .muted { color:var(--muted); font-size:13px; }
+
 .panel {
   background:var(--panel);
   border:1px solid var(--line);
@@ -45,6 +53,7 @@ p { line-height:1.6; }
   padding:18px;
   margin-top:22px;
 }
+
 input, select {
   width:100%;
   background:#202023;
@@ -54,6 +63,7 @@ input, select {
   padding:11px;
   font:inherit;
 }
+
 button {
   background:#202023;
   color:white;
@@ -62,34 +72,52 @@ button {
   padding:10px 14px;
   cursor:pointer;
 }
-button:hover { background:#343438; }
+
+button:hover:not(:disabled) { background:#343438; }
 button:disabled { opacity:.5; cursor:not-allowed; }
+
 .primary { background:#f2f2f2; color:#111; }
+
 .filters, .actions {
   display:flex;
   gap:10px;
   flex-wrap:wrap;
   margin-top:14px;
 }
+
 .filters > * { flex:1; min-width:160px; }
+
 .application {
   border:1px solid var(--line);
   border-radius:9px;
   padding:16px;
   margin-top:14px;
 }
+
 .top {
   display:flex;
   justify-content:space-between;
   gap:12px;
   flex-wrap:wrap;
 }
+
 .tag {
   border:1px solid #555;
   border-radius:20px;
   padding:5px 10px;
   font-size:12px;
 }
+
+.tag.approved {
+  color:var(--success);
+  border-color:#38744f;
+}
+
+.tag.rejected {
+  color:var(--danger);
+  border-color:#754040;
+}
+
 .detail {
   background:#202023;
   border:1px solid var(--line);
@@ -99,19 +127,53 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   overflow-wrap:anywhere;
   line-height:1.6;
 }
+
 .field { margin-top:16px; }
+
 .field label {
   display:block;
   color:var(--muted);
   font-size:13px;
   margin-bottom:7px;
 }
+
 .hidden { display:none !important; }
-.empty { text-align:center; padding:30px; color:var(--muted); }
+
+.empty {
+  text-align:center;
+  padding:30px;
+  color:var(--muted);
+}
+
 #message { min-height:20px; }
+
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-top:14px;
+}
+
+.stat {
+  background:#202023;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:13px;
+  color:var(--muted);
+  font-size:13px;
+}
+
+.stat strong {
+  display:block;
+  color:var(--text);
+  font-size:22px;
+  margin-top:6px;
+}
+
 @media(max-width:600px) {
   body { padding:12px; }
   .panel { padding:13px; }
+  .stats { grid-template-columns:1fr; }
 }
 </style>
 </head>
@@ -124,6 +186,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
     <h1>VERTEX LABX</h1>
     <p class="muted">Membership Management</p>
   </div>
+
   <div class="actions">
     <button id="refreshBtn">Refresh</button>
     <button id="logoutBtn">Logout</button>
@@ -134,22 +197,34 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   <h2>Membership Applications</h2>
   <p id="message" class="muted">Checking authorization...</p>
 
+  <div class="stats">
+    <div class="stat">
+      Pending
+      <strong id="pendingCount">0</strong>
+    </div>
+
+    <div class="stat">
+      Approved
+      <strong id="approvedCount">0</strong>
+    </div>
+
+    <div class="stat">
+      Rejected
+      <strong id="rejectedCount">0</strong>
+    </div>
+  </div>
+
   <div class="filters">
     <input id="searchInput"
       placeholder="Search name or email...">
 
     <select id="statusFilter">
-  <option value="pending" selected>Pending Applications</option>
-  <option value="">All Statuses</option>
-  <option value="approved">Approved</option>
-  <option value="rejected">Rejected</option>
-</select>
+      <option value="pending" selected>Pending Applications</option>
+      <option value="">All Statuses</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+    </select>
   </div>
-  <div class="filters" id="applicationStats">
-  <div class="detail">Pending: <strong id="pendingCount">0</strong></div>
-  <div class="detail">Approved: <strong id="approvedCount">0</strong></div>
-  <div class="detail">Rejected: <strong id="rejectedCount">0</strong></div>
-</div>
 
   <div id="applicationList"></div>
 </section>
@@ -212,28 +287,22 @@ const vertexSupabase = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
-const message = document.getElementById('message');
-const applicationList =
-  document.getElementById('applicationList');
+const $ = id => document.getElementById(id);
+
+const message = $('message');
+const applicationList = $('applicationList');
 
 let applications = [];
 let selectedApplication = null;
+let loading = false;
 
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#039;'
-  })[char]);
-}
+// AUTHORIZATION
 
 async function verifyAdmin() {
-  const { data: { session }, error } =
+  const { data, error } =
     await vertexSupabase.auth.getSession();
 
-  if (error || !session) {
+  if (error || !data.session) {
     location.href = 'admin.html';
     return false;
   }
@@ -242,7 +311,7 @@ async function verifyAdmin() {
     await vertexSupabase
       .from('profiles')
       .select('role')
-      .eq('id', session.user.id)
+      .eq('id', data.session.user.id)
       .single();
 
   if (
@@ -258,18 +327,21 @@ async function verifyAdmin() {
   return true;
 }
 
+// LOAD APPLICATIONS
+
 async function loadApplications() {
   message.textContent = 'Loading applications...';
-  applicationList.innerHTML = '';
+  applicationList.replaceChildren();
 
   const { data, error } = await vertexSupabase
     .from('membership_applications')
-    .select('id, display_name, contact_email, motivation, status, created_at')
+    .select(
+      'id, display_name, contact_email, motivation, status, created_at'
+    )
     .order('created_at', { ascending:false });
 
   if (error) {
-    message.textContent =
-      'Loading failed: ' + error.message;
+    message.textContent = 'Loading failed: ' + error.message;
     return;
   }
 
@@ -277,19 +349,20 @@ async function loadApplications() {
   renderApplications();
 }
 
+// RENDER APPLICATIONS
+
 function renderApplications() {
-  document.getElementById('pendingCount').textContent =
-  applications.filter(a => a.status === 'pending').length;
+  $('pendingCount').textContent =
+    applications.filter(a => a.status === 'pending').length;
 
-document.getElementById('approvedCount').textContent =
-  applications.filter(a => a.status === 'approved').length;
+  $('approvedCount').textContent =
+    applications.filter(a => a.status === 'approved').length;
 
-document.getElementById('rejectedCount').textContent =
-  applications.filter(a => a.status === 'rejected').length;
-  const search = document.getElementById('searchInput')
-    .value.trim().toLowerCase();
+  $('rejectedCount').textContent =
+    applications.filter(a => a.status === 'rejected').length;
 
- const status = document.getElementById('statusFilter').value;
+  const search = $('searchInput').value.trim().toLowerCase();
+  const status = $('statusFilter').value;
 
   const filtered = applications.filter(item => {
     const matchesSearch =
@@ -302,13 +375,16 @@ document.getElementById('rejectedCount').textContent =
     return matchesSearch && matchesStatus;
   });
 
-  applicationList.innerHTML = '';
+  applicationList.replaceChildren();
+
   message.textContent =
     filtered.length + ' application(s) displayed.';
 
   if (!filtered.length) {
-    applicationList.innerHTML =
-      '<div class="empty">No applications found.</div>';
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'No applications found.';
+    applicationList.appendChild(empty);
     return;
   }
 
@@ -316,33 +392,47 @@ document.getElementById('rejectedCount').textContent =
     const card = document.createElement('div');
     card.className = 'application';
 
-    card.innerHTML = `
-      <div class="top">
-        <div>
-          <h3>${escapeHTML(item.display_name || 'Unnamed Applicant')}</h3>
-          <p class="muted">${escapeHTML(item.contact_email || '')}</p>
-        </div>
-        <span class="tag">${escapeHTML(item.status || 'pending')}</span>
-      </div>
+    const top = document.createElement('div');
+    top.className = 'top';
 
-      <p class="muted">
-        Submitted:
-        ${item.created_at
-          ? escapeHTML(new Date(item.created_at).toLocaleString())
-          : 'Unavailable'}
-      </p>
+    const identity = document.createElement('div');
 
-      <button class="openBtn">View Application</button>
-    `;
+    const name = document.createElement('h3');
+    name.textContent = item.display_name || 'Unnamed Applicant';
 
-    card.querySelector('.openBtn').addEventListener(
-      'click',
-      () => openApplication(item.id)
-    );
+    const email = document.createElement('p');
+    email.className = 'muted';
+    email.textContent = item.contact_email || '';
 
+    identity.append(name, email);
+
+    const tag = document.createElement('span');
+    tag.className = 'tag ' + (item.status || 'pending');
+    tag.textContent = item.status || 'pending';
+
+    top.append(identity, tag);
+
+    const date = document.createElement('p');
+    date.className = 'muted';
+    date.textContent =
+      'Submitted: ' +
+      (item.created_at
+        ? new Date(item.created_at).toLocaleString()
+        : 'Unavailable');
+
+    const openButton = document.createElement('button');
+    openButton.textContent = 'View Application';
+
+    openButton.addEventListener('click', () => {
+      openApplication(item.id);
+    });
+
+    card.append(top, date, openButton);
     applicationList.appendChild(card);
   });
 }
+
+// OPEN APPLICATION
 
 function openApplication(id) {
   const item = applications.find(a => a.id === id);
@@ -350,151 +440,181 @@ function openApplication(id) {
 
   selectedApplication = item;
 
-  document.getElementById('detailName').textContent =
+  $('detailName').textContent =
     item.display_name || 'Not provided';
 
-  document.getElementById('detailEmail').textContent =
+  $('detailEmail').textContent =
     item.contact_email || 'Not provided';
 
-  document.getElementById('detailMotivation').textContent =
+  $('detailMotivation').textContent =
     item.motivation || 'Not provided';
 
-  document.getElementById('detailDate').textContent =
+  $('detailDate').textContent =
     item.created_at
       ? new Date(item.created_at).toLocaleString()
       : 'Unavailable';
 
-  document.getElementById('newStatus').value =
-    item.status || 'pending';
+  $('newStatus').value = item.status || 'pending';
+  $('newStatus').disabled = item.status !== 'pending';
 
-  document.getElementById('saveMessage').textContent = '';
+  $('saveBtn').disabled = item.status !== 'pending';
 
-  document.getElementById('detailPanel')
-    .classList.remove('hidden');
+  $('saveMessage').textContent = '';
 
-  document.getElementById('detailPanel')
-    .scrollIntoView({ behavior:'smooth' });
+  $('detailPanel').classList.remove('hidden');
+
+  $('detailPanel').scrollIntoView({
+    behavior:'smooth'
+  });
 }
 
+// SAVE STATUS THROUGH EDGE FUNCTION
 
 async function saveStatus() {
   if (!selectedApplication) return;
 
-  const saveBtn = document.getElementById('saveBtn');
-  const saveMessage = document.getElementById('saveMessage');
-  const newStatus = document.getElementById('newStatus').value;
-  if (newStatus === 'pending') {
-  saveMessage.textContent = 'Select Approved or Rejected.';
-  return;
-}
+  const saveBtn = $('saveBtn');
+  const saveMessage = $('saveMessage');
+  const newStatus = $('newStatus').value;
 
-const action = newStatus === 'approved'
-  ? 'approve'
-  : 'reject';
+  if (!['approved', 'rejected'].includes(newStatus)) {
+    saveMessage.textContent =
+      'Select Approved or Rejected.';
+    return;
+  }
 
-const confirmed = confirm(
-  'Are you sure you want to ' +
-  action +
-  ' this application?'
-);
+  const action =
+    newStatus === 'approved' ? 'approve' : 'reject';
 
-if (!confirmed) return;
+  const confirmed = confirm(
+    'Are you sure you want to ' +
+    action +
+    ' this application?'
+  );
+
+  if (!confirmed) return;
 
   saveBtn.disabled = true;
   saveBtn.textContent = 'Processing...';
+  saveMessage.textContent = '';
 
   try {
-    if (newStatus === 'approved') {
-const { data: sessionData } =
-  await vertexSupabase.auth.getSession();
-
-console.log("SESSION:", !!sessionData.session);
-      const { data, error } = await vertexSupabase.functions.invoke(
+    const { data, error } =
+      await vertexSupabase.functions.invoke(
         'smart-handler',
         {
           body: {
-            application_id: selectedApplication.id
+            application_id: selectedApplication.id,
+            action: action
           }
         }
       );
 
-      if (error) {
-  let message = error.message;
+    if (error) {
+      let errorMessage = error.message;
 
-  try {
-    const result = await error.context.clone().json();
-    message = result.error || message;
-  } catch {}
+      try {
+        const result = await error.context.clone().json();
+        errorMessage = result.error || errorMessage;
+      } catch {}
 
-  throw new Error(message);
-}
-      if (!data?.success) {
-        throw new Error(data?.error || 'Approval failed');
-      }
-
-      saveMessage.textContent =
-       'Application approved successfully!';
-    } else {
-      const { data, error } = await vertexSupabase
-        .from('membership_applications')
-        .update({ status: newStatus })
-        .eq('id', selectedApplication.id)
-        .eq('status', 'pending')
-        .select('id');
-
-      if (error) throw error;
-      if (!data || data.length === 0) {
-        throw new Error('No pending application updated.');
-      }
-
-      saveMessage.textContent = 'Status updated successfully!';
+      throw new Error(errorMessage);
     }
 
-   await loadApplications();
+    if (!data?.success) {
+      throw new Error(
+        data?.error || 'Operation failed.'
+      );
+    }
 
-document.getElementById('detailPanel')
-  .classList.add('hidden');
+    const notificationStatus =
+      data.notification_sent
+        ? 'Notification sent.'
+        : 'Notification not sent or no matching account found.';
 
-selectedApplication = null;
+    if (newStatus === 'approved') {
+      saveMessage.textContent =
+        'Application approved successfully. ' +
+        notificationStatus;
+    } else {
+      saveMessage.textContent =
+        'Application rejected successfully. ' +
+        notificationStatus;
+    }
+
+    await loadApplications();
+
+    $('detailPanel').classList.add('hidden');
+    selectedApplication = null;
 
   } catch (error) {
-    saveMessage.textContent = 'Error: ' + error.message;
-  }
+    saveMessage.textContent =
+      'Error: ' + error.message;
 
-  saveBtn.disabled = false;
-  saveBtn.textContent = 'Save Status';
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Save Status';
+  }
 }
+
+// MAIN
 
 async function startPanel() {
-  const authorized = await verifyAdmin();
-  if (!authorized) return;
-  await loadApplications();
+  if (loading) return;
+
+  loading = true;
+  $('refreshBtn').disabled = true;
+
+  try {
+    const authorized = await verifyAdmin();
+
+    if (!authorized) return;
+
+    await loadApplications();
+
+  } catch (error) {
+    message.textContent =
+      'Unexpected error: ' + error.message;
+
+  } finally {
+    loading = false;
+    $('refreshBtn').disabled = false;
+  }
 }
 
-document.getElementById('searchInput')
-  .addEventListener('input', renderApplications);
+// EVENTS
 
-document.getElementById('statusFilter')
-  .addEventListener('change', renderApplications);
+$('searchInput').addEventListener(
+  'input',
+  renderApplications
+);
 
-document.getElementById('refreshBtn')
-  .addEventListener('click', startPanel);
+$('statusFilter').addEventListener(
+  'change',
+  renderApplications
+);
 
-document.getElementById('saveBtn')
-  .addEventListener('click', saveStatus);
+$('refreshBtn').addEventListener(
+  'click',
+  startPanel
+);
 
-document.getElementById('closeBtn')
-  .addEventListener('click', () => {
-    document.getElementById('detailPanel')
-      .classList.add('hidden');
-    selectedApplication = null;
-  });
+$('saveBtn').addEventListener(
+  'click',
+  saveStatus
+);
 
-document.getElementById('logoutBtn')
-  .addEventListener('click', async () => {
-    await vertexSupabase.auth.signOut();
-    location.href = 'admin.html';
-  });
+$('closeBtn').addEventListener('click', () => {
+  $('detailPanel').classList.add('hidden');
+  selectedApplication = null;
+});
+
+$('logoutBtn').addEventListener('click', async () => {
+  await vertexSupabase.auth.signOut();
+  location.href = 'admin.html';
+});
+
+// INITIALIZE
 
 startPanel();
 </script>
