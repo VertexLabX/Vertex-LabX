@@ -48,6 +48,9 @@ select{width:100%;padding:13px;background:var(--panel2);color:white;border:1px s
 #photoInput{display:none}
 #profileSelect{max-width:100%}
 .visibility{display:inline-block;padding:6px 12px;border:1px solid #51436b;border-radius:20px;color:var(--accent);font-size:12px}
+.visibility.public{border-color:#38744f;color:var(--green)}
+.visibility.private{border-color:#754040;color:var(--red)}
+.hidden{display:none!important}
 @media(max-width:600px){
 header{padding:12px 5%}
 .panel{padding:19px}
@@ -156,6 +159,9 @@ h1{font-size:23px}
     <div class="info">
       <small>Public Visibility</small>
       <strong id="visibility">—</strong>
+      <p id="visibilityInfo" style="font-size:12px;margin-bottom:0">
+        Managed by Vertex LabX administrators.
+      </p>
     </div>
   </div>
 
@@ -189,6 +195,7 @@ let user = null;
 let selectedProfile = null;
 let busy = false;
 let publicVisibility = false;
+let visibilityLoaded = false;
 
 const DEFAULT_AVATAR =
 'data:image/svg+xml;charset=UTF-8,' +
@@ -216,6 +223,11 @@ function showPhotoMessage(message,isError=false){
 }
 
 function updateAvatar(url){
+  $('avatar').onerror = () => {
+    $('avatar').onerror = null;
+    $('avatar').src = DEFAULT_AVATAR;
+  };
+
   $('avatar').src = url || DEFAULT_AVATAR;
 }
 
@@ -254,6 +266,18 @@ function setPhotoControls(){
     busy ? 'Uploading...' : 'Choose Photo';
 }
 
+function renderVisibility(){
+  const visibility = document.createElement('span');
+
+  visibility.className =
+    'visibility ' + (publicVisibility ? 'public' : 'private');
+
+  visibility.textContent =
+    publicVisibility ? 'PUBLIC' : 'PRIVATE';
+
+  $('visibility').replaceChildren(visibility);
+}
+
 function renderProfile(profile){
   selectedProfile = profile;
 
@@ -275,13 +299,7 @@ function renderProfile(profile){
 
   $('status').replaceChildren(status);
 
-  const visibility = document.createElement('span');
-
-  visibility.className = 'visibility';
-  visibility.textContent =
-    publicVisibility ? 'PUBLIC' : 'PRIVATE';
-
-  $('visibility').replaceChildren(visibility);
+  renderVisibility();
 
   $('photoInput').value = '';
 
@@ -373,12 +391,8 @@ async function uploadPhoto(file){
 
     const currentUser = sessionData.session?.user;
 
-    if(!currentUser) {
-      throw new Error('No active login session.');
-    }
-
-    if(currentUser.id !== user.id) {
-      throw new Error('Account mismatch.');
+    if(!currentUser || currentUser.id !== user.id){
+      throw new Error('Account session mismatch.');
     }
 
     const profileId = selectedProfile.id;
@@ -406,9 +420,7 @@ async function uploadPhoto(file){
       });
 
     if(uploadError){
-      throw new Error(
-        'STORAGE UPLOAD ERROR: ' + uploadError.message
-      );
+      throw new Error('Storage upload failed: ' + uploadError.message);
     }
 
     showPhotoMessage('Saving profile information...');
@@ -422,9 +434,7 @@ async function uploadPhoto(file){
       .select('id');
 
     if(updateError){
-      throw new Error(
-        'DATABASE UPDATE ERROR: ' + updateError.message
-      );
+      throw new Error('Database update failed: ' + updateError.message);
     }
 
     if(!updateData || updateData.length === 0){
@@ -444,8 +454,6 @@ async function uploadPhoto(file){
     updateAvatar(publicUrl(newPath) + '?v=' + Date.now());
 
     showPhotoMessage('Profile picture updated successfully.');
-
-    // Delete previous image only after successful database update.
 
     if(previousPath && previousPath !== newPath){
       const {error:removeError} = await client.storage
@@ -507,9 +515,7 @@ async function removePhoto(){
       .select('id');
 
     if(updateError){
-      throw new Error(
-        'DATABASE UPDATE ERROR: ' + updateError.message
-      );
+      throw new Error('Database update failed: ' + updateError.message);
     }
 
     if(!updateData || updateData.length === 0){
@@ -589,7 +595,12 @@ async function initialize(){
       throw new Error('No member profile found for this account.');
     }
 
-    publicVisibility = accountResult.data?.is_public === true;
+    if(!accountResult.data){
+      throw new Error('Account visibility information not found.');
+    }
+
+    publicVisibility = accountResult.data.is_public === true;
+    visibilityLoaded = true;
 
     const selector = $('profileSelect');
     selector.replaceChildren();
