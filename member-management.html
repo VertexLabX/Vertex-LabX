@@ -82,6 +82,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 }
 .tag.active{color:var(--success);border-color:#38744f}
 .tag.inactive{color:var(--danger);border-color:#754040}
+.tag.public{color:var(--success);border-color:#38744f}
+.tag.private{color:var(--danger);border-color:#754040}
 .member-info{
   display:grid;grid-template-columns:repeat(2,1fr);
   gap:9px 18px;margin-top:15px
@@ -217,6 +219,7 @@ function addInfo(parent,label,value){
   item.className = 'info-item';
 
   const strong = document.createElement('strong');
+
   strong.textContent =
     value === null || value === undefined || value === ''
       ? 'Not available'
@@ -454,6 +457,53 @@ async function updateProfileStatus(member,nextStatus,button){
   }
 }
 
+// PROFILE VISIBILITY UPDATE
+
+async function updateProfileVisibility(member,nextVisibility,button){
+  if(!member.auth_user_id || !member.account_exists){
+    setMessage('Member account not found.');
+    return;
+  }
+
+  if(member.is_public === nextVisibility) return;
+
+  const action = nextVisibility ? 'Public' : 'Private';
+
+  if(!confirm(
+    'Make "' +
+    (member.display_name || 'this member') +
+    '" profile ' + action + '?'
+  )) return;
+
+  button.disabled = true;
+  button.textContent = 'Updating...';
+
+  try{
+    const {data,error} = await db.rpc(
+      'set_member_profile_visibility',
+      {
+        p_target_user_id:member.auth_user_id,
+        p_is_public:nextVisibility
+      }
+    );
+
+    if(error) throw error;
+
+    if(data !== true){
+      throw new Error('Visibility update failed.');
+    }
+
+    setMessage('Profile visibility updated successfully.');
+    await loadMembers();
+
+  }catch(error){
+    setMessage('Visibility update failed: ' + error.message);
+    button.disabled = false;
+    button.textContent =
+      nextVisibility ? 'Make Public' : 'Make Private';
+  }
+}
+
 // RENDER MEMBERS
 
 function renderMembers(){
@@ -545,7 +595,14 @@ function renderMembers(){
     status.textContent =
       member.is_active ? 'ACTIVE' : 'INACTIVE';
 
-    badges.append(role,status);
+    const visibility = document.createElement('span');
+    visibility.className = 'tag ' +
+      (member.is_public ? 'public' : 'private');
+
+    visibility.textContent =
+      member.is_public ? 'PUBLIC' : 'PRIVATE';
+
+    badges.append(role,status,visibility);
     top.append(identity,badges);
     card.appendChild(top);
 
@@ -640,6 +697,32 @@ function renderMembers(){
       card.appendChild(controls);
     }
 
+    // PROFILE VISIBILITY CONTROL
+
+    if(
+      ['owner','admin'].includes(currentRole) &&
+      member.account_exists
+    ){
+      const controls = document.createElement('div');
+      controls.className = 'role-controls';
+
+      const nextVisibility = !member.is_public;
+
+      const visibilityButton = makeButton(
+        nextVisibility ? 'Make Public' : 'Make Private',
+        'action-button ' +
+          (nextVisibility ? 'success-button' : 'danger-button'),
+        () => updateProfileVisibility(
+          member,
+          nextVisibility,
+          visibilityButton
+        )
+      );
+
+      controls.appendChild(visibilityButton);
+      card.appendChild(controls);
+    }
+
     // PROFILE ACTIVATION / DEACTIVATION
 
     if(['owner','admin'].includes(currentRole)){
@@ -679,6 +762,7 @@ async function startPanel(){
     await loadMembers();
 
   }catch(error){
+    console.error(error);
     setMessage('Loading failed: ' + error.message);
   }finally{
     loading = false;
