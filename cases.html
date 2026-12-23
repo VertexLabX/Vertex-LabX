@@ -136,7 +136,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div id="adminAttachmentList" class="detail-box">Select a case to load attachments.</div>
   </div>
 
-  <!-- MEMBER INVESTIGATION UPDATES -->
   <div class="field">
     <label>Member Investigation Updates</label>
     <div id="investigationUpdates" class="detail-box">
@@ -486,7 +485,6 @@ async function loadInvestigationUpdates(caseId){
       return;
     }
 
-    // Find member names using their account IDs.
     const memberIds = [...new Set(updates.map(u => u.member_id).filter(Boolean))];
 
     let nameMap = {};
@@ -512,7 +510,7 @@ async function loadInvestigationUpdates(caseId){
       }
     }
 
-    updates.forEach((update,index) => {
+    updates.forEach(update => {
       const item = document.createElement('div');
       item.className = 'update-item';
 
@@ -521,8 +519,7 @@ async function loadInvestigationUpdates(caseId){
 
       const author = document.createElement('span');
       author.className = 'update-author';
-      author.textContent =
-        nameMap[update.member_id] || 'Member';
+      author.textContent = nameMap[update.member_id] || 'Member';
 
       const date = document.createElement('span');
       date.className = 'update-date';
@@ -641,6 +638,32 @@ async function loadAdminAttachments(caseId){
   }
 }
 
+// CASE ASSIGNMENT NOTIFICATION
+
+async function sendAssignmentNotification(memberId,caseItem){
+  if(!memberId || !caseItem) return;
+
+  const caseName = caseItem.case_code || caseItem.title || 'a case';
+
+  const {error} = await db
+    .from('vlx_notifications')
+    .insert({
+      user_id:memberId,
+      title:'New Case Assigned',
+      body:'You have been assigned to investigate '+caseName+'. Open your Case Investigation section to review the case.',
+      notification_type:'case_assignment',
+      target_url:'member-cases.html',
+      is_read:false
+    });
+
+  if(error){
+    console.error('Assignment notification failed:',error);
+    return false;
+  }
+
+  return true;
+}
+
 // SAVE REVIEW
 
 async function saveReview(){
@@ -648,6 +671,8 @@ async function saveReview(){
 
   const status = $('reviewStatus').value;
   const rejection = $('rejectionReason').value.trim();
+  const previousMember = selectedCase.assigned_member || null;
+  const newMember = $('assignedMember').value || null;
 
   if(status === 'rejected' && !rejection){
     $('saveMessage').textContent = 'Please provide a rejection reason.';
@@ -673,7 +698,7 @@ async function saveReview(){
 
   const updatedData = {
     status,
-    assigned_member:$('assignedMember').value || null,
+    assigned_member:newMember,
     public_summary:$('publicSummary').value.trim() || null,
     rejection_reason:rejection || null,
     reviewed_at:new Date().toISOString(),
@@ -693,7 +718,21 @@ async function saveReview(){
       throw new Error('No case was updated. Check database permissions.');
     }
 
-    $('saveMessage').textContent = 'Review saved successfully.';
+    let notificationMessage = '';
+
+    // Notify only when the assignment changes to a new member.
+    if(newMember && newMember !== previousMember){
+      const notificationSent = await sendAssignmentNotification(
+        newMember,
+        selectedCase
+      );
+
+      notificationMessage = notificationSent
+        ? ' Assignment notification sent.'
+        : ' Case saved, but notification could not be sent.';
+    }
+
+    $('saveMessage').textContent = 'Review saved successfully.' + notificationMessage;
 
     await loadCases();
 
@@ -701,7 +740,7 @@ async function saveReview(){
 
     if(updatedCase){
       openCase(updatedCase.id);
-      $('saveMessage').textContent = 'Review saved successfully.';
+      $('saveMessage').textContent = 'Review saved successfully.' + notificationMessage;
     }
 
   }catch(error){
