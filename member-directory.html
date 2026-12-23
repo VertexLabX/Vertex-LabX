@@ -18,172 +18,92 @@
   --muted:#99999f;
   --accent:#c6b5ff;
   --green:#55d69e;
+  --red:#ff7777;
 }
 *{box-sizing:border-box}
 body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
-  min-height:100vh;
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;min-height:100vh
 }
 header{
-  min-height:68px;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  padding:12px 6%;
-  flex-wrap:wrap;
+  min-height:68px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:12px 6%;flex-wrap:wrap
 }
-.logo{
-  font-size:19px;
-  font-weight:800;
-  letter-spacing:1px;
-}
+.logo{font-size:19px;font-weight:800;letter-spacing:1px}
 .logo span{color:var(--muted);font-weight:400}
 .container{width:min(900px,90%);margin:40px auto}
 .panel{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:24px;
-  margin-bottom:18px;
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;padding:24px;margin-bottom:18px
 }
 h1{font-size:26px;margin:0 0 10px}
 p{color:var(--muted);line-height:1.6}
 button,.btn{
-  background:var(--panel2);
-  border:1px solid var(--line);
-  color:white;
-  padding:11px 16px;
-  border-radius:8px;
-  cursor:pointer;
-  font:inherit;
-  text-decoration:none;
+  background:var(--panel2);border:1px solid var(--line);
+  color:white;padding:11px 16px;border-radius:8px;
+  cursor:pointer;font:inherit;text-decoration:none
 }
 button:hover,.btn:hover{border-color:#888}
 button:disabled{opacity:.5;cursor:not-allowed}
 input{
-  width:100%;
-  padding:14px;
-  background:var(--panel2);
-  border:1px solid #45454b;
-  border-radius:8px;
-  color:white;
-  font:inherit;
-  margin:18px 0;
+  width:100%;padding:14px;background:var(--panel2);
+  border:1px solid #45454b;border-radius:8px;
+  color:white;font:inherit;margin:18px 0
 }
 input:focus{outline:1px solid var(--accent)}
 .stats{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap
 }
 .stat{
-  background:var(--panel2);
-  border:1px solid var(--line);
-  padding:15px 20px;
-  border-radius:9px;
+  background:var(--panel2);border:1px solid var(--line);
+  padding:15px 20px;border-radius:9px
 }
-.stat strong{
-  font-size:23px;
-  display:block;
-  margin-top:6px;
-}
+.stat strong{font-size:23px;display:block;margin-top:6px}
 .stat small{color:var(--muted)}
 .member{
-  display:flex;
-  align-items:center;
-  gap:14px;
-  padding:14px;
-  margin-top:10px;
-  background:#111113;
-  border:1px solid var(--line);
-  border-radius:9px;
+  display:flex;align-items:center;gap:14px;
+  padding:14px;margin-top:10px;background:#111113;
+  border:1px solid var(--line);border-radius:9px
 }
 .member-avatar{
-  width:54px;
-  height:54px;
-  flex-shrink:0;
-  border-radius:50%;
-  object-fit:cover;
-  background:#252529;
-  border:1px solid #444;
+  width:54px;height:54px;flex-shrink:0;
+  border-radius:50%;object-fit:cover;
+  background:#252529;border:1px solid #444
 }
 .member-main{flex:1;min-width:0}
 .member-name{font-weight:bold;overflow-wrap:anywhere}
-.member-code{
-  color:var(--muted);
-  font-size:13px;
-  margin-top:6px;
-}
-.member-number{
-  color:var(--accent);
-  font-size:12px;
-  white-space:nowrap;
-}
+.member-code{color:var(--muted);font-size:13px;margin-top:6px}
+.member-number{color:var(--accent);font-size:12px;white-space:nowrap}
 .view-profile{white-space:nowrap}
 #message,#profileMessage{
-  color:var(--muted);
-  font-size:13px;
-  min-height:20px;
-  overflow-wrap:anywhere;
+  color:var(--muted);font-size:13px;
+  min-height:20px;overflow-wrap:anywhere
 }
-.empty{
-  text-align:center;
-  padding:35px 10px;
-  color:var(--muted);
-}
-.footer{
-  text-align:center;
-  color:#666;
-  font-size:12px;
-  padding:25px;
-}
+.empty{text-align:center;padding:35px 10px;color:var(--muted)}
+.footer{text-align:center;color:#666;font-size:12px;padding:25px}
 .profile-detail{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-  gap:12px;
-  margin-top:20px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:12px;margin-top:20px
 }
 .detail-item{
-  background:var(--panel2);
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:17px;
+  background:var(--panel2);border:1px solid var(--line);
+  border-radius:9px;padding:17px
 }
-.detail-item small{
-  display:block;
-  color:var(--muted);
-  margin-bottom:9px;
-}
+.detail-item small{display:block;color:var(--muted);margin-bottom:9px}
 .detail-item strong{overflow-wrap:anywhere}
 .active-label{color:var(--green)}
 .profile-heading{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap
 }
 .profile-avatar-wrap{text-align:center;padding:18px 0 8px}
 .profile-avatar{
-  width:120px;
-  height:120px;
-  border-radius:50%;
-  object-fit:cover;
-  background:#252529;
-  border:2px solid var(--line);
+  width:120px;height:120px;border-radius:50%;
+  object-fit:cover;background:#252529;border:2px solid var(--line)
 }
-.profile-avatar-name{
-  font-size:19px;
-  font-weight:bold;
-  margin-top:12px;
-}
+.profile-avatar-name{font-size:19px;font-weight:bold;margin-top:12px}
 .hidden{display:none!important}
 @media(max-width:600px){
   header{padding:12px 5%}
@@ -246,17 +166,14 @@ input:focus{outline:1px solid var(--accent)}
       <small>Display Name</small>
       <strong id="profileName">—</strong>
     </div>
-
     <div class="detail-item">
       <small>Member Code</small>
       <strong id="profileCode">—</strong>
     </div>
-
     <div class="detail-item">
       <small>Membership Status</small>
       <strong id="profileStatus" class="active-label">Active</strong>
     </div>
-
     <div class="detail-item">
       <small>Member Since</small>
       <strong id="profileSince">—</strong>
@@ -271,8 +188,11 @@ input:focus{outline:1px solid var(--accent)}
 <div class="footer">VERTEX LABX · VERITAS IN VERTEX</div>
 
 <script>
-const SUPABASE_URL = "https://xnwnzhhtziejtnxtvfay.supabase.co";
-const SUPABASE_KEY = "sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const SUPABASE_URL =
+  "https://xnwnzhhtziejtnxtvfay.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -285,6 +205,7 @@ const BUCKET = "profile-photos";
 let members = [];
 let busy = false;
 let profileBusy = false;
+let profileRequest = 0;
 
 const DEFAULT_AVATAR =
   "data:image/svg+xml;charset=UTF-8," +
@@ -326,23 +247,29 @@ function getAvatarUrl(path){
   return data?.publicUrl || DEFAULT_AVATAR;
 }
 
-function createAvatar(path,className){
-  const img = document.createElement("img");
-
-  img.className = className;
-  img.alt = "Member profile picture";
-  img.loading = "lazy";
-  img.src = getAvatarUrl(path);
-
+function setImage(img,path){
   img.onerror = () => {
     img.onerror = null;
     img.src = DEFAULT_AVATAR;
   };
 
+  img.src = getAvatarUrl(path);
+}
+
+function createAvatar(path,className){
+  const img = document.createElement("img");
+  img.className = className;
+  img.alt = "Member profile picture";
+  img.loading = "lazy";
+
+  setImage(img,path);
+
   return img;
 }
 
 function showDirectory(){
+  profileRequest++;
+  profileBusy = false;
   $("profileSection").classList.add("hidden");
   $("directorySection").classList.remove("hidden");
 }
@@ -373,7 +300,6 @@ function renderMembers(){
   if(!filtered.length){
     const empty = document.createElement("div");
     empty.className = "empty";
-
     empty.textContent = members.length
       ? "No matching members found."
       : "No public members found.";
@@ -425,6 +351,8 @@ async function openProfile(memberCode){
   if(!memberCode || profileBusy) return;
 
   profileBusy = true;
+  const requestId = ++profileRequest;
+
   showProfileSection();
 
   $("profileName").textContent = "Loading...";
@@ -441,6 +369,8 @@ async function openProfile(memberCode){
       {p_member_code:memberCode}
     );
 
+    if(requestId !== profileRequest) return;
+
     if(error) throw error;
 
     const profile = data?.[0];
@@ -453,13 +383,15 @@ async function openProfile(memberCode){
 
     $("profileName").textContent = name;
     $("profileAvatarName").textContent = name;
-    $("profileAvatar").src = getAvatarUrl(profile.avatar_url);
+    setImage($("profileAvatar"),profile.avatar_url);
     $("profileCode").textContent = profile.member_code || "—";
     $("profileStatus").textContent = "Active";
     $("profileSince").textContent = formatDate(profile.created_at);
     $("profileMessage").textContent = "Vertex LabX Member";
 
   }catch(error){
+    if(requestId !== profileRequest) return;
+
     console.error(error);
 
     $("profileName").textContent = "Unavailable";
@@ -469,10 +401,12 @@ async function openProfile(memberCode){
     $("profileStatus").textContent = "—";
     $("profileSince").textContent = "—";
     $("profileMessage").textContent =
-      "Unable to load this profile. Please try again.";
+      "This profile is unavailable or is no longer public.";
 
   }finally{
-    profileBusy = false;
+    if(requestId === profileRequest){
+      profileBusy = false;
+    }
   }
 }
 
@@ -491,9 +425,7 @@ async function loadDirectory(){
 
     if(sessionError) throw sessionError;
 
-    const user = sessionData.session?.user;
-
-    if(!user){
+    if(!sessionData.session?.user){
       location.href = "member.html";
       return;
     }
@@ -505,9 +437,9 @@ async function loadDirectory(){
     if(error) throw error;
 
     members = (data || []).map(member => ({
-      display_name: member.display_name,
-      member_code: member.member_code,
-      avatar_url: member.avatar_url
+      display_name:member.display_name,
+      member_code:member.member_code,
+      avatar_url:member.avatar_url
     }));
 
     renderMembers();
