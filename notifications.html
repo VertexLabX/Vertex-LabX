@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0b0b0c">
 <title>Notifications | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{
   --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
@@ -14,28 +15,49 @@
   --green:#55d69e;--red:#ff8585;
 }
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+body{
+  margin:0;padding:18px;background:var(--bg);
+  color:var(--text);font-family:Arial,sans-serif;
+}
 .container{max-width:850px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+header{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);
+  padding-bottom:18px
+}
 h1{font-size:23px;margin:0}
 h2{font-size:19px}
-.panel,.notification{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;margin-top:16px}
+.panel,.notification{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:17px;margin-top:16px
+}
 .notification.unread{border-left:3px solid var(--green)}
 .muted{color:var(--muted);font-size:13px;line-height:1.5}
-button,a{display:inline-block;background:var(--panel2);color:white;border:1px solid #45454b;border-radius:7px;padding:10px 13px;cursor:pointer;text-decoration:none;font:inherit}
+button,a{
+  display:inline-block;background:var(--panel2);color:white;
+  border:1px solid #45454b;border-radius:7px;padding:10px 13px;
+  cursor:pointer;text-decoration:none;font:inherit
+}
 button:hover,a:hover{background:#343438}
 button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
-.tag{display:inline-block;border:1px solid #555;border-radius:20px;padding:4px 9px;font-size:11px}
+.tag{
+  display:inline-block;border:1px solid #555;border-radius:20px;
+  padding:4px 9px;font-size:11px
+}
 .success{color:var(--green)}
 .error{color:var(--red)}
 .list{display:flex;flex-direction:column;gap:10px;margin-top:15px}
 .notification p{line-height:1.6;overflow-wrap:anywhere}
 .hidden{display:none!important}
 footer{text-align:center;color:#666;font-size:12px;padding:30px}
-@media(max-width:600px){body{padding:11px}.panel,.notification{padding:13px}}
+@media(max-width:600px){
+  body{padding:11px}
+  .panel,.notification{padding:13px}
+}
 </style>
 </head>
+
 <body>
 <div class="container">
 
@@ -67,6 +89,7 @@ footer{text-align:center;color:#666;font-size:12px;padding:30px}
     <h2>Inbox</h2>
     <span class="tag" id="unreadCount">Unread: 0</span>
   </div>
+
   <div id="notificationList" class="list">
     <p class="muted">Loading...</p>
   </div>
@@ -79,12 +102,18 @@ footer{text-align:center;color:#666;font-size:12px;padding:30px}
 <script>
 const SUPABASE_URL='https://xnwnzhhtziejtnxtvfay.supabase.co';
 const SUPABASE_KEY='sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const db=window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 const $=id=>document.getElementById(id);
 
 let currentUser=null;
 let loading=false;
 let refreshTimer=null;
+let actionInProgress=false;
 
 function setStatus(text,type=''){
   $('status').textContent=text;
@@ -99,13 +128,19 @@ function element(tag,text,className){
 }
 
 function formatDate(value){
+  if(!value)return 'Not recorded';
+
   const date=new Date(value);
-  return Number.isNaN(date.getTime())?'':date.toLocaleString();
+
+  return Number.isNaN(date.getTime())
+    ?'Not recorded'
+    :date.toLocaleString();
 }
 
 async function initialize(){
   try{
     const {data,error}=await db.auth.getSession();
+
     if(error)throw error;
 
     if(!data.session){
@@ -123,33 +158,39 @@ async function initialize(){
 
     if(profileError)throw profileError;
 
-    if(!profile||!['member','admin','owner'].includes(profile.role)){
-      setStatus('Authorized member access required.','error');
+    const role=String(profile?.role||'').toLowerCase();
+
+    if(!profile||!['member','admin','owner'].includes(role)){
+      setStatus('Authorized access required.','error');
       return;
     }
 
     $('accountInfo').textContent=
-      'Logged in as '+(profile.display_name||profile.role);
+      'Logged in as '+(profile.display_name||role);
 
     await loadNotifications();
 
     refreshTimer=setInterval(()=>{
-      if(document.visibilityState==='visible')loadNotifications();
+      if(document.visibilityState==='visible'){
+        loadNotifications();
+      }
     },15000);
 
   }catch(error){
+    console.error(error);
     setStatus('Access error: '+error.message,'error');
   }
 }
 
 async function loadNotifications(){
   if(!currentUser||loading)return;
+
   loading=true;
 
   try{
     const {data,error}=await db
       .from('vlx_notifications')
-      .select('id,title,body,notification_type,target_url,is_read,created_at')
+      .select('id,title,body,notification_type,target_url,is_read,created_at,read_at')
       .eq('user_id',currentUser.id)
       .order('created_at',{ascending:false})
       .limit(100);
@@ -164,8 +205,12 @@ async function loadNotifications(){
 
     $('unreadCount').textContent='Unread: '+unread;
 
+    $('readAllBtn').disabled=unread===0;
+
     if(!notifications.length){
-      list.appendChild(element('p','You have no notifications yet.','muted'));
+      list.appendChild(
+        element('p','You have no notifications yet.','muted')
+      );
       setStatus('Your inbox is up to date.');
       return;
     }
@@ -194,8 +239,16 @@ async function loadNotifications(){
       ));
 
       card.appendChild(top);
-      card.appendChild(element('h3',notification.title||'Notification'));
-      card.appendChild(element('p',notification.body||'',''));
+
+      card.appendChild(element(
+        'h3',
+        notification.title||'Notification'
+      ));
+
+      card.appendChild(element(
+        'p',
+        notification.body||''
+      ));
 
       if(notification.notification_type){
         card.appendChild(element(
@@ -205,11 +258,23 @@ async function loadNotifications(){
         ));
       }
 
+      if(notification.is_read){
+        card.appendChild(element(
+          'p',
+          'Read at: '+formatDate(notification.read_at),
+          'muted'
+        ));
+      }
+
       const actions=element('div',undefined,'actions');
 
       if(!notification.is_read){
         const readButton=element('button','Mark as Read');
-        readButton.addEventListener('click',()=>markRead(notification.id));
+
+        readButton.addEventListener('click',()=>{
+          markRead(notification.id,readButton);
+        });
+
         actions.appendChild(readButton);
       }
 
@@ -228,46 +293,85 @@ async function loadNotifications(){
     setStatus(notifications.length+' notification(s) loaded.');
 
   }catch(error){
-    setStatus('Could not load notifications: '+error.message,'error');
+    console.error(error);
+    setStatus(
+      'Could not load notifications: '+error.message,
+      'error'
+    );
   }finally{
     loading=false;
   }
 }
 
-async function markRead(id){
-  const {error}=await db
-    .from('vlx_notifications')
-    .update({is_read:true})
-    .eq('id',id)
-    .eq('user_id',currentUser.id);
+async function markRead(id,button){
+  if(actionInProgress)return;
 
-  if(error){
-    setStatus('Could not update notification: '+error.message,'error');
-    return;
-  }
-
-  await loadNotifications();
-}
-
-async function markAllRead(){
-  $('readAllBtn').disabled=true;
+  actionInProgress=true;
+  if(button)button.disabled=true;
 
   try{
     const {error}=await db
       .from('vlx_notifications')
-      .update({is_read:true})
+      .update({
+        is_read:true,
+        read_at:new Date().toISOString()
+      })
+      .eq('id',id)
       .eq('user_id',currentUser.id)
       .eq('is_read',false);
 
     if(error)throw error;
 
-    setStatus('All notifications marked as read.','success');
+    setStatus('Notification marked as read.','success');
     await loadNotifications();
 
   }catch(error){
-    setStatus('Update failed: '+error.message,'error');
+    console.error(error);
+    setStatus(
+      'Could not update notification: '+error.message,
+      'error'
+    );
+    if(button)button.disabled=false;
   }finally{
-    $('readAllBtn').disabled=false;
+    actionInProgress=false;
+  }
+}
+
+async function markAllRead(){
+  if(actionInProgress)return;
+
+  const button=$('readAllBtn');
+  button.disabled=true;
+  actionInProgress=true;
+
+  try{
+    const {error}=await db
+      .from('vlx_notifications')
+      .update({
+        is_read:true,
+        read_at:new Date().toISOString()
+      })
+      .eq('user_id',currentUser.id)
+      .eq('is_read',false);
+
+    if(error)throw error;
+
+    setStatus(
+      'All notifications marked as read.',
+      'success'
+    );
+
+    await loadNotifications();
+
+  }catch(error){
+    console.error(error);
+    setStatus(
+      'Update failed: '+error.message,
+      'error'
+    );
+  }finally{
+    actionInProgress=false;
+    button.disabled=false;
   }
 }
 
@@ -276,15 +380,19 @@ $('readAllBtn').addEventListener('click',markAllRead);
 
 $('logoutBtn').addEventListener('click',async()=>{
   if(refreshTimer)clearInterval(refreshTimer);
+
   await db.auth.signOut();
   location.replace('member.html');
 });
 
 db.auth.onAuthStateChange(event=>{
-  if(event==='SIGNED_OUT')location.replace('member.html');
+  if(event==='SIGNED_OUT'){
+    location.replace('member.html');
+  }
 });
 
 initialize();
 </script>
+
 </body>
 </html>
