@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0b0b0c">
 <title>Community Control | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{
   --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
@@ -61,6 +62,7 @@ textarea{min-height:110px;resize:vertical}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -80,7 +82,6 @@ textarea{min-height:110px;resize:vertical}
 
   <section id="pollSection">
 
-    <!-- CREATE POLL -->
     <div class="panel">
       <h2>Create Community Poll</h2>
       <div class="small">Create and publish a poll for all community members.</div>
@@ -92,7 +93,8 @@ textarea{min-height:110px;resize:vertical}
       </div>
 
       <div class="field">
-        <div class="option-label">Poll Options (Minimum 2, Maximum 6)</div>
+        <div class="option-label">Poll Options (Minimum 2, No Maximum Limit)</div>
+
         <div id="pollOptions">
           <div class="option-row">
             <input type="text" class="poll-option" maxlength="150" placeholder="Option 1">
@@ -133,7 +135,6 @@ textarea{min-height:110px;resize:vertical}
       </div>
     </div>
 
-    <!-- POLL MANAGEMENT -->
     <div class="item-head">
       <div>
         <h2>Community Polls</h2>
@@ -141,6 +142,7 @@ textarea{min-height:110px;resize:vertical}
       </div>
       <button onclick="loadPolls()">Refresh</button>
     </div>
+
     <div id="pollList"><div class="empty">Loading...</div></div>
   </section>
 
@@ -191,7 +193,6 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 let currentRole="";
-const MAX_OPTIONS=6;
 
 function esc(v){
  return String(v??"").replace(/[&<>"']/g,c=>({
@@ -217,6 +218,8 @@ function showTab(tab){
  if(tab==="polls")loadPolls();
  else loadMessages();
 }
+
+/* AUTHENTICATION */
 
 async function initialize(){
  try{
@@ -262,28 +265,34 @@ async function initialize(){
  }
 }
 
-/* POLL OPTION BUILDER */
+/* POLL OPTION BUILDER - UNLIMITED */
 
 function addPollOption(){
  const container=document.getElementById("pollOptions");
  const count=container.querySelectorAll(".poll-option").length;
 
- if(count>=MAX_OPTIONS){
-  notify("Maximum 6 poll options allowed.","error");
-  return;
- }
-
  const row=document.createElement("div");
  row.className="option-row";
 
- row.innerHTML=`
-  <input type="text" class="poll-option" maxlength="150"
-   placeholder="Option ${count+1}">
-  <button type="button" class="danger remove-option"
-   onclick="removePollOption(this)">Remove</button>
- `;
+ const input=document.createElement("input");
+ input.type="text";
+ input.className="poll-option";
+ input.maxLength=150;
+ input.placeholder="Option "+(count+1);
 
+ const remove=document.createElement("button");
+ remove.type="button";
+ remove.className="danger remove-option";
+ remove.textContent="Remove";
+ remove.onclick=function(){
+  removePollOption(this);
+ };
+
+ row.appendChild(input);
+ row.appendChild(remove);
  container.appendChild(row);
+
+ input.focus();
 }
 
 function removePollOption(button){
@@ -302,7 +311,7 @@ function removePollOption(button){
  });
 }
 
-/* ADMIN / OWNER POLL CREATION */
+/* CREATE ADMIN POLL */
 
 async function createAdminPoll(){
  const button=document.getElementById("createPollBtn");
@@ -322,13 +331,8 @@ async function createAdminPoll(){
   return;
  }
 
- if(question.length>500){
-  notify("Poll question is too long.","error");
-  return;
- }
-
- if(options.length<2||options.length>MAX_OPTIONS){
-  notify("A poll must have 2 to 6 options.","error");
+ if(options.length<2){
+  notify("A poll must have at least 2 options.","error");
   return;
  }
 
@@ -350,8 +354,6 @@ async function createAdminPoll(){
    ?null
    :new Date(Date.now()+duration*60*60*1000).toISOString();
 
-  /* Create poll */
-
   const {data:poll,error:pollError}=await db
    .from("vlx_polls")
    .insert({
@@ -367,8 +369,6 @@ async function createAdminPoll(){
 
   if(pollError)throw pollError;
 
-  /* Create poll options */
-
   const optionRows=options.map((option,index)=>({
    poll_id:poll.id,
    option_text:option,
@@ -382,8 +382,6 @@ async function createAdminPoll(){
   if(optionsError){
    throw new Error("Poll was created, but its options could not be saved: "+optionsError.message);
   }
-
-  /* Add poll to community feed */
 
   const {error:messageError}=await db
    .from("vlx_community_messages")
@@ -426,7 +424,7 @@ async function createAdminPoll(){
  }
 }
 
-/* ADMIN / OWNER MESSAGE SENDING */
+/* ADMIN MESSAGE SENDING */
 
 document.getElementById("adminMessage").addEventListener("input",function(){
  document.getElementById("characterCount").textContent=
@@ -554,7 +552,8 @@ async function loadPolls(){
    <div class="item-head">
     <div>
      <div class="item-title">${esc(poll.question)}</div>
-     <div class="meta">${open?"Open":"Closed"} ·
+     <div class="meta">
+      ${open?"Open":"Closed"} ·
       ${poll.allow_multiple?"Multiple choice":"Single choice"} ·
       ${options.length} options
       ${poll.closes_at?" · Closes: "+esc(new Date(poll.closes_at).toLocaleString()):" · No time limit"}
