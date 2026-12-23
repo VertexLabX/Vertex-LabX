@@ -9,142 +9,57 @@
 
 <style>
 :root{
-  --bg:#0b0b0c;
-  --panel:#151517;
-  --line:#303034;
-  --text:#f5f5f5;
-  --muted:#99999f;
-  --green:#72d49a;
-  --red:#ff7777;
-  --yellow:#e9c875;
-  --purple:#c6b5ff;
+  --bg:#0b0b0c;--panel:#151517;--line:#303034;
+  --text:#f5f5f5;--muted:#99999f;
+  --green:#72d49a;--red:#ff7777;
+  --yellow:#e9c875;--purple:#c6b5ff;
 }
 *{box-sizing:border-box}
-body{
-  margin:0;padding:20px;background:var(--bg);
-  color:var(--text);font-family:Arial,sans-serif
-}
+body{margin:0;padding:20px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
 .container{max-width:1100px;margin:auto}
-header{
-  display:flex;justify-content:space-between;
-  align-items:center;gap:12px;flex-wrap:wrap;
-  border-bottom:1px solid var(--line);padding-bottom:20px
-}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:20px}
 h1{font-size:24px;margin:0}
 h2{font-size:20px}
 h3{font-size:16px}
 p{line-height:1.6}
 .muted{color:var(--muted);font-size:13px}
-.panel{
-  background:var(--panel);border:1px solid var(--line);
-  border-radius:12px;padding:18px;margin-top:22px
-}
-input,select,textarea{
-  width:100%;background:#202023;color:white;
-  border:1px solid #45454b;border-radius:7px;
-  padding:11px;font:inherit
-}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:22px}
+input,select,textarea{width:100%;background:#202023;color:white;border:1px solid #45454b;border-radius:7px;padding:11px;font:inherit}
 textarea{min-height:110px;resize:vertical}
-button{
-  background:#202023;color:white;border:1px solid #45454b;
-  border-radius:7px;padding:10px 14px;cursor:pointer
-}
+button{background:#202023;color:white;border:1px solid #45454b;border-radius:7px;padding:10px 14px;cursor:pointer}
 button:hover:not(:disabled){background:#343438}
 button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:#f2f2f2;color:#111}
-.filters,.actions{
-  display:flex;gap:10px;flex-wrap:wrap;margin-top:14px
-}
+.filters,.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .filters>*{flex:1;min-width:160px}
-.case{
-  border:1px solid var(--line);border-radius:9px;
-  padding:16px;margin-top:14px;background:#111113
-}
-.case-top{
-  display:flex;justify-content:space-between;
-  gap:12px;flex-wrap:wrap
-}
+.case{border:1px solid var(--line);border-radius:9px;padding:16px;margin-top:14px;background:#111113}
+.case-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .case-code{font-size:17px;font-weight:bold}
-.tag{
-  display:inline-block;border:1px solid #555;
-  border-radius:20px;padding:5px 10px;font-size:12px
-}
+.tag{display:inline-block;border:1px solid #555;border-radius:20px;padding:5px 10px;font-size:12px}
 .tag.pending{color:var(--yellow);border-color:#77643a}
 .tag.under_review{color:var(--purple);border-color:#51436b}
 .tag.accepted{color:#8dc8ff;border-color:#3e6380}
 .tag.rejected{color:var(--red);border-color:#754040}
 .tag.solved{color:var(--green);border-color:#38744f}
 .field{margin-top:16px}
-.field label{
-  display:block;font-size:13px;color:var(--muted);
-  margin-bottom:7px
-}
-.detail-box{
-  background:#202023;border:1px solid var(--line);
-  border-radius:8px;padding:12px;white-space:pre-wrap;
-  overflow-wrap:anywhere;line-height:1.6
-}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
+.detail-box{background:#202023;border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .hidden{display:none!important}
 .empty{text-align:center;padding:30px;color:var(--muted)}
 #message{min-height:20px}
-.attachment-item{
-  padding:14px 0;border-bottom:1px solid #45454b
-}
+.attachment-item{padding:14px 0;border-bottom:1px solid #45454b}
 .attachment-item:last-child{border-bottom:none}
 .attachment-name{font-weight:bold;overflow-wrap:anywhere}
-.attachment-preview{
-  display:block;max-width:100%;max-height:400px;
-  margin:12px 0;border-radius:8px;object-fit:contain
-}
+.attachment-preview{display:block;max-width:100%;max-height:400px;margin:12px 0;border-radius:8px;object-fit:contain}
 .attachment-link{color:white;text-decoration:underline}
 .warning{color:var(--yellow)}
-.error-text{color:var(--red)}
-.success-text{color:var(--green)}
-
-.update-card{
-  background:#111113;
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:15px;
-  margin-top:12px;
-}
-.update-header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:10px;
-  margin-bottom:10px;
-}
-.update-member{
-  font-weight:bold;
-  color:var(--purple);
-}
-.update-date{
-  font-size:12px;
-  color:var(--muted);
-}
-.update-text{
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  line-height:1.7;
-  background:#202023;
-  border-radius:7px;
-  padding:12px;
-}
-.update-count{
-  color:var(--muted);
-  font-size:13px;
-  margin-top:12px;
-}
-.section-heading{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:10px;
-}
+.update-item{background:#111113;border:1px solid #39393e;border-radius:9px;padding:15px;margin-top:12px}
+.update-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.update-author{font-weight:bold;color:var(--purple)}
+.update-date{font-size:12px;color:var(--muted)}
+.update-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.update-count{color:var(--muted);font-size:13px;margin-top:10px}
 @media(max-width:600px){
   body{padding:12px}
   .panel{padding:13px}
@@ -172,9 +87,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <p id="message" class="muted">Checking authorization...</p>
 
   <div class="filters">
-    <input id="searchInput"
-      placeholder="Search case code or title...">
-
+    <input id="searchInput" placeholder="Search case code or title...">
     <select id="statusFilter">
       <option value="">All Statuses</option>
       <option value="pending">Pending</option>
@@ -220,8 +133,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
   <div class="field">
     <label>Case Attachments</label>
-    <div id="adminAttachmentList" class="detail-box">
-      Select a case to load attachments.
+    <div id="adminAttachmentList" class="detail-box">Select a case to load attachments.</div>
+  </div>
+
+  <!-- MEMBER INVESTIGATION UPDATES -->
+  <div class="field">
+    <label>Member Investigation Updates</label>
+    <div id="investigationUpdates" class="detail-box">
+      Select a case to load investigation updates.
     </div>
   </div>
 
@@ -233,22 +152,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div class="field">
       <label>Submitter User ID</label>
       <div id="detailSubmitter" class="detail-box"></div>
-    </div>
-  </div>
-
-  <!-- INVESTIGATION UPDATES -->
-  <div class="field">
-    <div class="section-heading">
-      <h2>Investigation Updates</h2>
-      <button id="refreshUpdatesBtn">Refresh Updates</button>
-    </div>
-
-    <p class="muted">
-      Updates submitted by members assigned to this case.
-    </p>
-
-    <div id="investigationUpdates" class="detail-box">
-      Select a case to load investigation updates.
     </div>
   </div>
 
@@ -272,14 +175,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
   <div class="field">
     <label>Public Summary</label>
-    <textarea id="publicSummary"
-      placeholder="Write a summary approved for public viewing..."></textarea>
+    <textarea id="publicSummary" placeholder="Write a summary approved for public viewing..."></textarea>
   </div>
 
   <div class="field">
     <label>Rejection Reason (Admin Record)</label>
-    <textarea id="rejectionReason"
-      placeholder="Write the reason if the case is rejected..."></textarea>
+    <textarea id="rejectionReason" placeholder="Write the reason if the case is rejected..."></textarea>
   </div>
 
   <div class="field">
@@ -316,10 +217,8 @@ let currentUser = null;
 let allCases = [];
 let members = [];
 let selectedCase = null;
-
 let attachmentRequestId = 0;
 let updateRequestId = 0;
-
 let loading = false;
 let saving = false;
 
@@ -329,18 +228,12 @@ function setMessage(value){
 
 function formatDate(value){
   if(!value) return 'Unavailable';
-
   const date = new Date(value);
-
-  return isNaN(date.getTime())
-    ? 'Unavailable'
-    : date.toLocaleString();
+  return isNaN(date.getTime()) ? 'Unavailable' : date.toLocaleString();
 }
 
 function statusLabel(value){
-  return String(value || 'pending')
-    .replaceAll('_',' ')
-    .toUpperCase();
+  return String(value || 'pending').replaceAll('_',' ').toUpperCase();
 }
 
 // AUTHORIZATION
@@ -389,10 +282,7 @@ async function fetchAll(table,columns,orderColumn){
       query = query.order(orderColumn,{ascending:false});
     }
 
-    const {data,error} = await query.range(
-      start,
-      start + batchSize - 1
-    );
+    const {data,error} = await query.range(start,start + batchSize - 1);
 
     if(error) throw error;
 
@@ -465,10 +355,7 @@ function renderCases(){
   const list = $('caseList');
   list.replaceChildren();
 
-  setMessage(
-    filtered.length + ' of ' + allCases.length +
-    ' case(s) displayed.'
-  );
+  setMessage(filtered.length + ' of ' + allCases.length + ' case(s) displayed.');
 
   if(!filtered.length){
     const empty = document.createElement('div');
@@ -501,8 +388,7 @@ function renderCases(){
     identity.append(code,title,category);
 
     const badge = document.createElement('span');
-    badge.className = 'tag ' +
-      String(item.status || 'pending').toLowerCase();
+    badge.className = 'tag ' + String(item.status || 'pending').toLowerCase();
     badge.textContent = statusLabel(item.status);
 
     top.append(identity,badge);
@@ -528,20 +414,13 @@ function openCase(id){
 
   selectedCase = item;
 
-  $('detailCode').textContent =
-    'Case Code: ' + (item.case_code || 'Unavailable');
-
+  $('detailCode').textContent = 'Case Code: ' + (item.case_code || 'Unavailable');
   $('detailTitle').textContent = item.title || 'Not provided';
   $('detailCategory').textContent = item.category || 'Not provided';
   $('detailDate').textContent = formatDate(item.created_at);
-  $('detailDescription').textContent =
-    item.description || 'Not provided';
-
-  $('detailEmail').textContent =
-    item.submitter_email || 'Not provided';
-
-  $('detailSubmitter').textContent =
-    item.submitted_by || 'Not provided';
+  $('detailDescription').textContent = item.description || 'Not provided';
+  $('detailEmail').textContent = item.submitter_email || 'Not provided';
+  $('detailSubmitter').textContent = item.submitted_by || 'Not provided';
 
   $('reviewStatus').value = item.status || 'pending';
   $('publicSummary').value = item.public_summary || '';
@@ -580,99 +459,89 @@ function openCase(id){
   $('detailPanel').scrollIntoView({behavior:'smooth'});
 }
 
-// INVESTIGATION UPDATE HISTORY
+// LOAD MEMBER INVESTIGATION UPDATES
 
 async function loadInvestigationUpdates(caseId){
   const container = $('investigationUpdates');
   const requestId = ++updateRequestId;
 
-  container.replaceChildren();
-
-  const loadingText = document.createElement('p');
-  loadingText.className = 'muted';
-  loadingText.textContent = 'Loading investigation updates...';
-  container.appendChild(loadingText);
+  container.textContent = 'Loading investigation updates...';
 
   try{
-    const {data:updates,error} = await db
+    const {data,error} = await db
       .from('case_investigation_updates')
       .select('id,case_id,member_id,update_text,created_at')
       .eq('case_id',caseId)
       .order('created_at',{ascending:false});
 
     if(requestId !== updateRequestId) return;
-    if(!selectedCase || selectedCase.id !== caseId) return;
 
     if(error) throw error;
 
+    const updates = data || [];
     container.replaceChildren();
 
-    const rows = updates || [];
-
-    if(!rows.length){
-      const empty = document.createElement('div');
-      empty.className = 'empty';
-      empty.textContent = 'No investigation updates submitted yet.';
-      container.appendChild(empty);
+    if(!updates.length){
+      container.textContent = 'No investigation updates submitted for this case yet.';
       return;
     }
 
-    // Get member display names from profiles.
-    const memberIds = [
-      ...new Set(rows.map(item => item.member_id).filter(Boolean))
-    ];
+    // Find member names using their account IDs.
+    const memberIds = [...new Set(updates.map(u => u.member_id).filter(Boolean))];
 
-    let memberNames = {};
+    let nameMap = {};
 
-    if(memberIds.length){
+    members.forEach(member => {
+      nameMap[member.id] = member.display_name || 'Unnamed Member';
+    });
+
+    const missingIds = memberIds.filter(id => !nameMap[id]);
+
+    if(missingIds.length){
       const {data:profiles,error:profileError} = await db
         .from('profiles')
         .select('id,display_name')
-        .in('id',memberIds);
+        .in('id',missingIds);
 
       if(requestId !== updateRequestId) return;
-      if(!selectedCase || selectedCase.id !== caseId) return;
 
-      if(profileError) throw profileError;
-
-      (profiles || []).forEach(profile => {
-        memberNames[profile.id] =
-          profile.display_name || 'Unnamed Member';
-      });
+      if(!profileError && profiles){
+        profiles.forEach(profile => {
+          nameMap[profile.id] = profile.display_name || 'Unnamed Member';
+        });
+      }
     }
 
-    const count = document.createElement('p');
-    count.className = 'update-count';
-    count.textContent =
-      rows.length + ' investigation update(s) found.';
-    container.appendChild(count);
+    updates.forEach((update,index) => {
+      const item = document.createElement('div');
+      item.className = 'update-item';
 
-    rows.forEach(update => {
-      const card = document.createElement('div');
-      card.className = 'update-card';
+      const meta = document.createElement('div');
+      meta.className = 'update-meta';
 
-      const header = document.createElement('div');
-      header.className = 'update-header';
+      const author = document.createElement('span');
+      author.className = 'update-author';
+      author.textContent =
+        nameMap[update.member_id] || 'Member';
 
-      const member = document.createElement('div');
-      member.className = 'update-member';
-      member.textContent =
-        memberNames[update.member_id] ||
-        'Member (' + String(update.member_id || 'Unknown').slice(0,8) + ')';
-
-      const date = document.createElement('div');
+      const date = document.createElement('span');
       date.className = 'update-date';
       date.textContent = formatDate(update.created_at);
 
-      header.append(member,date);
+      meta.append(author,date);
 
       const text = document.createElement('div');
       text.className = 'update-text';
-      text.textContent = update.update_text || 'Empty update';
+      text.textContent = update.update_text || '';
 
-      card.append(header,text);
-      container.appendChild(card);
+      item.append(meta,text);
+      container.appendChild(item);
     });
+
+    const count = document.createElement('p');
+    count.className = 'update-count';
+    count.textContent = updates.length + ' update(s) found.';
+    container.appendChild(count);
 
   }catch(error){
     if(requestId !== updateRequestId) return;
@@ -680,7 +549,7 @@ async function loadInvestigationUpdates(caseId){
     container.replaceChildren();
 
     const errorText = document.createElement('p');
-    errorText.className = 'error-text';
+    errorText.className = 'warning';
     errorText.textContent =
       'Could not load investigation updates: ' + error.message;
 
@@ -706,8 +575,7 @@ async function loadAdminAttachments(caseId){
 
     if(error || !data?.success){
       container.textContent =
-        data?.error || error?.message ||
-        'Could not load attachments.';
+        data?.error || error?.message || 'Could not load attachments.';
       return;
     }
 
@@ -769,8 +637,7 @@ async function loadAdminAttachments(caseId){
 
   }catch(error){
     if(requestId !== attachmentRequestId) return;
-    container.textContent =
-      'Attachment loading failed: ' + error.message;
+    container.textContent = 'Attachment loading failed: ' + error.message;
   }
 }
 
@@ -783,8 +650,7 @@ async function saveReview(){
   const rejection = $('rejectionReason').value.trim();
 
   if(status === 'rejected' && !rejection){
-    $('saveMessage').textContent =
-      'Please provide a rejection reason.';
+    $('saveMessage').textContent = 'Please provide a rejection reason.';
     return;
   }
 
@@ -824,9 +690,7 @@ async function saveReview(){
     if(error) throw error;
 
     if(!data || data.length === 0){
-      throw new Error(
-        'No case was updated. Check database permissions.'
-      );
+      throw new Error('No case was updated. Check database permissions.');
     }
 
     $('saveMessage').textContent = 'Review saved successfully.';
@@ -841,8 +705,7 @@ async function saveReview(){
     }
 
   }catch(error){
-    $('saveMessage').textContent =
-      'Save failed: ' + error.message;
+    $('saveMessage').textContent = 'Save failed: ' + error.message;
 
   }finally{
     saving = false;
@@ -880,12 +743,6 @@ async function startPanel(){
 $('searchInput').addEventListener('input',renderCases);
 $('statusFilter').addEventListener('change',renderCases);
 $('refreshBtn').addEventListener('click',startPanel);
-
-$('refreshUpdatesBtn').addEventListener('click',() => {
-  if(selectedCase){
-    loadInvestigationUpdates(selectedCase.id);
-  }
-});
 
 $('closeDetailsBtn').addEventListener('click',() => {
   attachmentRequestId++;
