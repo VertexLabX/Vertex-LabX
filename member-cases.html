@@ -599,6 +599,45 @@ async function loadUpdates(caseId,requestId){
   }
 }
 
+// NOTIFY ALL ADMINS AND OWNERS
+
+async function notifyAdminsAboutUpdate(caseItem){
+  const {data:admins,error:adminError} = await db
+    .from('profiles')
+    .select('id')
+    .in('role',['admin','owner']);
+
+  if(adminError) throw adminError;
+
+  const adminIds = [...new Set(
+    (admins || [])
+      .map(item => item.id)
+      .filter(id => id && id !== currentUser.id)
+  )];
+
+  if(!adminIds.length) return true;
+
+  const caseCode = caseItem.case_code || 'Case';
+  const memberName = activeProfile?.display_name || 'A member';
+
+  const notifications = adminIds.map(userId => ({
+    user_id:userId,
+    title:'New Investigation Update',
+    body:memberName + ' submitted a new investigation update for ' + caseCode + '.',
+    notification_type:'investigation_update',
+    target_url:'cases.html',
+    is_read:false
+  }));
+
+  const {error} = await db
+    .from('vlx_notifications')
+    .insert(notifications);
+
+  if(error) throw error;
+
+  return true;
+}
+
 // SUBMIT INVESTIGATION UPDATE
 
 async function submitUpdate(){
@@ -627,11 +666,13 @@ async function submitUpdate(){
   button.textContent = 'Submitting...';
   $('updateMessage').textContent = '';
 
+  const submittedCase = selectedCase;
+
   try{
     const {error} = await db
       .from('case_investigation_updates')
       .insert({
-        case_id:selectedCase.id,
+        case_id:submittedCase.id,
         member_id:currentUser.id,
         update_text:updateText
       });
@@ -640,10 +681,26 @@ async function submitUpdate(){
 
     $('updateInput').value = '';
     $('charCount').textContent = '0 / 10000';
-    $('updateMessage').textContent = 'Investigation update submitted successfully.';
 
+    $('updateMessage').textContent =
+      'Investigation update submitted successfully.';
+
+    // Update history first; notification failure must not undo submission.
     const requestId = attachmentRequestId;
-    await loadUpdates(selectedCase.id,requestId);
+    await loadUpdates(submittedCase.id,requestId);
+
+    try{
+      await notifyAdminsAboutUpdate(submittedCase);
+
+      $('updateMessage').textContent =
+        'Investigation update submitted successfully. Admin notifications sent.';
+
+    }catch(notificationError){
+      console.error('Admin notification failed:',notificationError);
+
+      $('updateMessage').textContent =
+        'Update submitted successfully, but admin notification could not be sent.';
+    }
 
   }catch(error){
     $('updateMessage').textContent =
