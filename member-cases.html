@@ -93,6 +93,8 @@ textarea{min-height:130px;resize:vertical}
 .attachment-link{color:white;text-decoration:underline}
 .update-date{color:var(--muted);font-size:12px}
 .update-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.success{color:var(--green)}
+.error{color:var(--red)}
 footer{text-align:center;color:#666;font-size:12px;padding:28px}
 @media(max-width:600px){
   body{padding:12px}.panel{padding:14px}
@@ -599,43 +601,18 @@ async function loadUpdates(caseId,requestId){
   }
 }
 
-// NOTIFY ALL ADMINS AND OWNERS
+// SECURE ADMIN NOTIFICATION THROUGH DATABASE FUNCTION
 
-async function notifyAdminsAboutUpdate(caseItem){
-  const {data:admins,error:adminError} = await db
-    .from('profiles')
-    .select('id')
-    .in('role',['admin','owner']);
-
-  if(adminError) throw adminError;
-
-  const adminIds = [...new Set(
-    (admins || [])
-      .map(item => item.id)
-      .filter(id => id && id !== currentUser.id)
-  )];
-
-  if(!adminIds.length) return true;
-
-  const caseCode = caseItem.case_code || 'Case';
-  const memberName = activeProfile?.display_name || 'A member';
-
-  const notifications = adminIds.map(userId => ({
-    user_id:userId,
-    title:'New Investigation Update',
-    body:memberName + ' submitted a new investigation update for ' + caseCode + '.',
-    notification_type:'investigation_update',
-    target_url:'cases.html',
-    is_read:false
-  }));
-
-  const {error} = await db
-    .from('vlx_notifications')
-    .insert(notifications);
+async function notifyAdminsAboutUpdate(updateId){
+  const {error} = await db.rpc(
+    'notify_admins_about_case_update',
+    {
+      p_update_id:updateId,
+      p_member_name:activeProfile?.display_name || 'A member'
+    }
+  );
 
   if(error) throw error;
-
-  return true;
 }
 
 // SUBMIT INVESTIGATION UPDATE
@@ -644,14 +621,16 @@ async function submitUpdate(){
   if(isSubmitting || !selectedCase || !currentUser) return;
 
   if(selectedCase.assigned_member !== currentUser.id){
-    $('updateMessage').textContent = 'This case is not assigned to your account.';
+    $('updateMessage').textContent =
+      'This case is not assigned to your account.';
     return;
   }
 
   const updateText = $('updateInput').value.trim();
 
   if(!updateText){
-    $('updateMessage').textContent = 'Please write an investigation update.';
+    $('updateMessage').textContent =
+      'Please write an investigation update.';
     return;
   }
 
@@ -661,50 +640,69 @@ async function submitUpdate(){
   }
 
   isSubmitting = true;
+
   const button = $('submitUpdateBtn');
   button.disabled = true;
   button.textContent = 'Submitting...';
-  $('updateMessage').textContent = '';
+  $('updateMessage').textContent = 'Submitting your update...';
+  $('updateMessage').className = 'muted';
 
   const submittedCase = selectedCase;
 
   try{
-    const {error} = await db
+    // 1. Save investigation update and retrieve its ID.
+    const {data:insertedUpdate,error:updateError} = await db
       .from('case_investigation_updates')
       .insert({
         case_id:submittedCase.id,
         member_id:currentUser.id,
         update_text:updateText
-      });
+      })
+      .select('id')
+      .single();
 
-    if(error) throw error;
+    if(updateError) throw updateError;
+
+    if(!insertedUpdate?.id){
+      throw new Error('Update ID was not returned.');
+    }
 
     $('updateInput').value = '';
     $('charCount').textContent = '0 / 10000';
 
     $('updateMessage').textContent =
-      'Investigation update submitted successfully.';
+      'Update submitted. Sending admin notifications...';
 
-    // Update history first; notification failure must not undo submission.
+    // 2. Refresh update history.
     const requestId = attachmentRequestId;
     await loadUpdates(submittedCase.id,requestId);
 
+    // 3. Notify Admin and Owner through secure RPC.
     try{
-      await notifyAdminsAboutUpdate(submittedCase);
+      await notifyAdminsAboutUpdate(insertedUpdate.id);
 
       $('updateMessage').textContent =
-        'Investigation update submitted successfully. Admin notifications sent.';
+        'Update submitted successfully. Admins and Owners notified.';
+
+      $('updateMessage').className = 'muted success';
 
     }catch(notificationError){
       console.error('Admin notification failed:',notificationError);
 
       $('updateMessage').textContent =
-        'Update submitted successfully, but admin notification could not be sent.';
+        'Update submitted successfully, but notification failed: ' +
+        notificationError.message;
+
+      $('updateMessage').className = 'muted error';
     }
 
   }catch(error){
+    console.error('Update submission failed:',error);
+
     $('updateMessage').textContent =
       'Submission failed: ' + error.message;
+
+    $('updateMessage').className = 'muted error';
 
   }finally{
     isSubmitting = false;
