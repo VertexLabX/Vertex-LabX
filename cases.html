@@ -641,7 +641,7 @@ async function loadAdminAttachments(caseId){
 // CASE ASSIGNMENT NOTIFICATION
 
 async function sendAssignmentNotification(memberId,caseItem){
-  if(!memberId || !caseItem) return;
+  if(!memberId || !caseItem) return false;
 
   const caseName = caseItem.case_code || caseItem.title || 'a case';
 
@@ -664,6 +664,42 @@ async function sendAssignmentNotification(memberId,caseItem){
   return true;
 }
 
+// CASE STATUS NOTIFICATION TO SUBMITTER
+
+async function sendStatusNotification(submitterId,caseItem,newStatus){
+  if(!submitterId || !caseItem || !newStatus) return false;
+
+  const labels = {
+    pending:'Pending',
+    under_review:'Under Review',
+    accepted:'Accepted',
+    rejected:'Rejected',
+    solved:'Solved'
+  };
+
+  const caseName = caseItem.case_code || caseItem.title || 'your case';
+  const readableStatus = labels[newStatus] || statusLabel(newStatus);
+
+  const {error} = await db
+    .from('vlx_notifications')
+    .insert({
+      user_id:submitterId,
+      title:'Case Status Updated',
+      body:'The status of your submitted case ' + caseName +
+        ' has been changed to ' + readableStatus + '.',
+      notification_type:'case_status',
+      target_url:null,
+      is_read:false
+    });
+
+  if(error){
+    console.error('Case status notification failed:',error);
+    return false;
+  }
+
+  return true;
+}
+
 // SAVE REVIEW
 
 async function saveReview(){
@@ -673,6 +709,8 @@ async function saveReview(){
   const rejection = $('rejectionReason').value.trim();
   const previousMember = selectedCase.assigned_member || null;
   const newMember = $('assignedMember').value || null;
+  const previousStatus = selectedCase.status || 'pending';
+  const statusChanged = status !== previousStatus;
 
   if(status === 'rejected' && !rejection){
     $('saveMessage').textContent = 'Please provide a rejection reason.';
@@ -692,9 +730,10 @@ async function saveReview(){
   const button = $('saveReviewBtn');
   button.disabled = true;
   button.textContent = 'Saving...';
-  $('saveMessage').textContent = '';
+  $('saveMessage').textContent = 'Saving review...';
 
-  const caseId = selectedCase.id;
+  const caseSnapshot = {...selectedCase};
+  const caseId = caseSnapshot.id;
 
   const updatedData = {
     status,
@@ -718,21 +757,48 @@ async function saveReview(){
       throw new Error('No case was updated. Check database permissions.');
     }
 
-    let notificationMessage = '';
+    const notificationResults = [];
 
-    // Notify only when the assignment changes to a new member.
+    // Notify newly assigned member.
     if(newMember && newMember !== previousMember){
-      const notificationSent = await sendAssignmentNotification(
+      const sent = await sendAssignmentNotification(
         newMember,
-        selectedCase
+        caseSnapshot
       );
 
-      notificationMessage = notificationSent
-        ? ' Assignment notification sent.'
-        : ' Case saved, but notification could not be sent.';
+      notificationResults.push(
+        sent
+          ? 'Assignment notification sent.'
+          : 'Assignment notification failed.'
+      );
     }
 
-    $('saveMessage').textContent = 'Review saved successfully.' + notificationMessage;
+    // Notify submitter only when the status actually changes.
+    if(statusChanged && caseSnapshot.submitted_by){
+      const sent = await sendStatusNotification(
+        caseSnapshot.submitted_by,
+        caseSnapshot,
+        status
+      );
+
+      notificationResults.push(
+        sent
+          ? 'Submitter status notification sent.'
+          : 'Submitter status notification failed.'
+      );
+
+    }else if(statusChanged && !caseSnapshot.submitted_by){
+      notificationResults.push(
+        'Status changed, but submitter user ID is unavailable.'
+      );
+    }
+
+    const notificationMessage = notificationResults.length
+      ? ' ' + notificationResults.join(' ')
+      : ' No notification was needed.';
+
+    $('saveMessage').textContent =
+      'Review saved successfully.' + notificationMessage;
 
     await loadCases();
 
@@ -740,7 +806,8 @@ async function saveReview(){
 
     if(updatedCase){
       openCase(updatedCase.id);
-      $('saveMessage').textContent = 'Review saved successfully.' + notificationMessage;
+      $('saveMessage').textContent =
+        'Review saved successfully.' + notificationMessage;
     }
 
   }catch(error){
