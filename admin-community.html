@@ -19,6 +19,7 @@ header{padding:20px;border-bottom:1px solid var(--line);display:flex;justify-con
 .logo span{color:var(--muted)}
 .container{max-width:1100px;margin:auto;padding:25px 16px}
 h1{font-size:27px;margin:0 0 8px}
+h2{font-size:21px}
 .subtitle,.meta,.small{color:var(--muted);font-size:13px}
 .tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
 button{border:1px solid var(--line);background:var(--panel2);color:white;padding:11px 15px;border-radius:7px;cursor:pointer;font-weight:600}
@@ -42,16 +43,21 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #notice{display:none;padding:12px;border-radius:8px;margin:15px 0;font-size:14px;overflow-wrap:anywhere}
 #notice.error{display:block;background:#351c1c;color:#ffaaaa}
 #notice.ok{display:block;background:#183324;color:#9be6b7}
-textarea,select{
+textarea,select,input{
   width:100%;padding:12px;margin-top:10px;
   background:#101012;color:white;border:1px solid var(--line);
   border-radius:7px;font:inherit;
 }
 textarea{min-height:110px;resize:vertical}
 .field{margin-top:14px}
+.option-row{display:flex;gap:8px;align-items:center;margin-top:9px}
+.option-row input{margin-top:0}
+.remove-option{flex-shrink:0}
+.option-label{font-size:13px;color:var(--muted);margin-top:15px}
 @media(max-width:600px){
   .container{padding:20px 12px}
   .panel{padding:14px}
+  .option-row{gap:6px}
 }
 </style>
 </head>
@@ -73,6 +79,61 @@ textarea{min-height:110px;resize:vertical}
   </div>
 
   <section id="pollSection">
+
+    <!-- CREATE POLL -->
+    <div class="panel">
+      <h2>Create Community Poll</h2>
+      <div class="small">Create and publish a poll for all community members.</div>
+
+      <div class="field">
+        <label for="pollQuestion">Poll Question</label>
+        <textarea id="pollQuestion" maxlength="500"
+          placeholder="Write your poll question..."></textarea>
+      </div>
+
+      <div class="field">
+        <div class="option-label">Poll Options (Minimum 2, Maximum 6)</div>
+        <div id="pollOptions">
+          <div class="option-row">
+            <input type="text" class="poll-option" maxlength="150" placeholder="Option 1">
+          </div>
+          <div class="option-row">
+            <input type="text" class="poll-option" maxlength="150" placeholder="Option 2">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" onclick="addPollOption()">+ Add Option</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="pollType">Voting Type</label>
+        <select id="pollType">
+          <option value="false">Single Choice</option>
+          <option value="true">Multiple Choice</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="pollDuration">Poll Duration</label>
+        <select id="pollDuration">
+          <option value="24">24 Hours</option>
+          <option value="48">48 Hours</option>
+          <option value="72">72 Hours</option>
+          <option value="168">7 Days</option>
+          <option value="0">No Time Limit</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button id="createPollBtn" class="success" onclick="createAdminPoll()">
+          Publish Poll
+        </button>
+      </div>
+    </div>
+
+    <!-- POLL MANAGEMENT -->
     <div class="item-head">
       <div>
         <h2>Community Polls</h2>
@@ -130,6 +191,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 let currentRole="";
+const MAX_OPTIONS=6;
 
 function esc(v){
  return String(v??"").replace(/[&<>"']/g,c=>({
@@ -197,6 +259,170 @@ async function initialize(){
  }catch(error){
   document.querySelector(".container").innerHTML=
    "<div class='empty'>INITIALIZATION ERROR<br><br>"+esc(error.message)+"</div>";
+ }
+}
+
+/* POLL OPTION BUILDER */
+
+function addPollOption(){
+ const container=document.getElementById("pollOptions");
+ const count=container.querySelectorAll(".poll-option").length;
+
+ if(count>=MAX_OPTIONS){
+  notify("Maximum 6 poll options allowed.","error");
+  return;
+ }
+
+ const row=document.createElement("div");
+ row.className="option-row";
+
+ row.innerHTML=`
+  <input type="text" class="poll-option" maxlength="150"
+   placeholder="Option ${count+1}">
+  <button type="button" class="danger remove-option"
+   onclick="removePollOption(this)">Remove</button>
+ `;
+
+ container.appendChild(row);
+}
+
+function removePollOption(button){
+ const container=document.getElementById("pollOptions");
+ const count=container.querySelectorAll(".poll-option").length;
+
+ if(count<=2){
+  notify("A poll must have at least 2 options.","error");
+  return;
+ }
+
+ button.parentElement.remove();
+
+ container.querySelectorAll(".poll-option").forEach((input,index)=>{
+  input.placeholder="Option "+(index+1);
+ });
+}
+
+/* ADMIN / OWNER POLL CREATION */
+
+async function createAdminPoll(){
+ const button=document.getElementById("createPollBtn");
+ const question=document.getElementById("pollQuestion").value.trim();
+ const optionInputs=[...document.querySelectorAll(".poll-option")];
+ const options=optionInputs.map(input=>input.value.trim());
+ const allowMultiple=document.getElementById("pollType").value==="true";
+ const duration=Number(document.getElementById("pollDuration").value);
+
+ if(!currentUser||!["admin","owner"].includes(currentRole)){
+  notify("Admin or Owner access required.","error");
+  return;
+ }
+
+ if(!question){
+  notify("Please write a poll question.","error");
+  return;
+ }
+
+ if(question.length>500){
+  notify("Poll question is too long.","error");
+  return;
+ }
+
+ if(options.length<2||options.length>MAX_OPTIONS){
+  notify("A poll must have 2 to 6 options.","error");
+  return;
+ }
+
+ if(options.some(option=>!option)){
+  notify("Please fill in every poll option.","error");
+  return;
+ }
+
+ if(new Set(options.map(o=>o.toLowerCase())).size!==options.length){
+  notify("Duplicate poll options are not allowed.","error");
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="Publishing...";
+
+ try{
+  const closesAt=duration===0
+   ?null
+   :new Date(Date.now()+duration*60*60*1000).toISOString();
+
+  /* Create poll */
+
+  const {data:poll,error:pollError}=await db
+   .from("vlx_polls")
+   .insert({
+    created_by:currentUser.id,
+    question:question,
+    status:"open",
+    allow_multiple:allowMultiple,
+    show_results:false,
+    closes_at:closesAt
+   })
+   .select("id")
+   .single();
+
+  if(pollError)throw pollError;
+
+  /* Create poll options */
+
+  const optionRows=options.map((option,index)=>({
+   poll_id:poll.id,
+   option_text:option,
+   position:index+1
+  }));
+
+  const {error:optionsError}=await db
+   .from("vlx_poll_options")
+   .insert(optionRows);
+
+  if(optionsError){
+   throw new Error("Poll was created, but its options could not be saved: "+optionsError.message);
+  }
+
+  /* Add poll to community feed */
+
+  const {error:messageError}=await db
+   .from("vlx_community_messages")
+   .insert({
+    sender_id:currentUser.id,
+    message:"",
+    poll_id:poll.id,
+    message_type:"poll"
+   });
+
+  if(messageError){
+   notify(
+    "Poll and options were saved, but the community feed message failed: "+messageError.message,
+    "error"
+   );
+  }else{
+   notify("Poll published successfully!");
+  }
+
+  document.getElementById("pollQuestion").value="";
+  document.getElementById("pollType").value="false";
+  document.getElementById("pollDuration").value="24";
+
+  document.getElementById("pollOptions").innerHTML=`
+   <div class="option-row">
+    <input type="text" class="poll-option" maxlength="150" placeholder="Option 1">
+   </div>
+   <div class="option-row">
+    <input type="text" class="poll-option" maxlength="150" placeholder="Option 2">
+   </div>
+  `;
+
+  await loadPolls();
+
+ }catch(error){
+  notify("Poll creation failed: "+error.message,"error");
+ }finally{
+  button.disabled=false;
+  button.textContent="Publish Poll";
  }
 }
 
@@ -331,6 +557,7 @@ async function loadPolls(){
      <div class="meta">${open?"Open":"Closed"} ·
       ${poll.allow_multiple?"Multiple choice":"Single choice"} ·
       ${options.length} options
+      ${poll.closes_at?" · Closes: "+esc(new Date(poll.closes_at).toLocaleString()):" · No time limit"}
      </div>
     </div>
     <span class="status">${open?"OPEN":"CLOSED"}</span>
