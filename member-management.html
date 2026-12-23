@@ -8,7 +8,7 @@
 <title>Member Management | Vertex LabX</title>
 
 <style>
-:root {
+:root{
   --bg:#0b0b0c;
   --panel:#151517;
   --panel2:#202023;
@@ -210,23 +210,26 @@ let currentUserId = null;
 let currentRole = null;
 let loading = false;
 
-function setMessage(text) {
+function setMessage(text){
   message.textContent = text;
 }
 
-function addInfo(parent, label, value) {
+function addInfo(parent,label,value){
   const item = document.createElement('div');
   item.className = 'info-item';
 
   const strong = document.createElement('strong');
-  strong.textContent = value ?? 'Not available';
+  strong.textContent =
+    value === null || value === undefined || value === ''
+      ? 'Not available'
+      : String(value);
 
-  item.append(document.createTextNode(label + ': '), strong);
+  item.append(document.createTextNode(label + ': '),strong);
   parent.appendChild(item);
 }
 
-function formatDate(value) {
-  if (!value) return 'Unknown';
+function formatDate(value){
+  if(!value) return 'Unknown';
 
   const date = new Date(value);
 
@@ -235,32 +238,68 @@ function formatDate(value) {
     : date.toLocaleString();
 }
 
+// FETCH ALL ROWS IN BATCHES
+
+async function fetchAllRows(table,fields,orderColumn){
+  const batchSize = 1000;
+  let allRows = [];
+  let from = 0;
+
+  while(true){
+    let query = db
+      .from(table)
+      .select(fields);
+
+    if(orderColumn){
+      query = query.order(orderColumn,{
+        ascending:false
+      });
+    }
+
+    const {data,error} = await query.range(
+      from,
+      from + batchSize - 1
+    );
+
+    if(error) throw error;
+
+    const rows = data || [];
+    allRows = allRows.concat(rows);
+
+    if(rows.length < batchSize) break;
+
+    from += batchSize;
+  }
+
+  return allRows;
+}
+
 // AUTHORIZATION
 
-async function verifyAdmin() {
-  const { data, error } = await db.auth.getSession();
+async function verifyAdmin(){
+  const {data,error} = await db.auth.getSession();
 
-  if (error || !data.session) {
+  if(error || !data.session){
     location.href = 'admin.html';
     return false;
   }
 
   currentUserId = data.session.user.id;
 
-  const { data: profile, error: profileError } = await db
+  const {data:profile,error:profileError} = await db
     .from('profiles')
     .select('role')
-    .eq('id', currentUserId)
+    .eq('id',currentUserId)
     .maybeSingle();
 
-  if (profileError || !profile) {
+  if(profileError || !profile){
     setMessage('Unable to verify account permissions.');
     return false;
   }
 
   currentRole = String(profile.role || '').toLowerCase();
 
-  if (!['owner', 'admin'].includes(currentRole)) {
+  if(!['owner','admin'].includes(currentRole)){
     setMessage('Access denied.');
     return false;
   }
@@ -270,64 +309,64 @@ async function verifyAdmin() {
 
 // LOAD MEMBERS
 
-async function loadMembers() {
-  setMessage('Loading members...');
+async function loadMembers(){
+  setMessage('Loading all member profiles...');
   memberList.replaceChildren();
 
-  const { data, error } = await db
-    .from('member_profiles')
-    .select(`
-      id,
-      auth_user_id,
-      application_id,
-      member_code,
-      display_name,
-      is_active,
-      created_at
-    `)
-    .order('created_at', { ascending: false });
+  try{
+    const [profileRows,accountRows] = await Promise.all([
+      fetchAllRows(
+        'member_profiles',
+        'id,auth_user_id,application_id,member_code,display_name,is_active,created_at',
+        'created_at'
+      ),
+      fetchAllRows(
+        'profiles',
+        'id,role,is_public',
+        null
+      )
+    ]);
 
-  if (error) {
+    const accountMap = new Map(
+      accountRows.map(account => [
+        account.id,
+        {
+          role:String(account.role || 'member').toLowerCase(),
+          is_public:account.is_public === true
+        }
+      ])
+    );
+
+    members = profileRows.map(member => {
+      const account = accountMap.get(member.auth_user_id);
+
+      return {
+        ...member,
+        account_role:account?.role || 'member',
+        is_public:account?.is_public === true,
+        account_exists:!!account
+      };
+    });
+
+    updateStatistics();
+    renderMembers();
+
+  }catch(error){
+    members = [];
+    updateStatistics();
     setMessage('Member loading failed: ' + error.message);
-    return;
+    memberList.replaceChildren();
+
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Unable to load member profiles.';
+    memberList.appendChild(empty);
   }
-
-  const { data: accounts, error: accountError } = await db
-    .from('profiles')
-    .select('id, role, is_public');
-
-  if (accountError) {
-    setMessage('Account loading failed: ' + accountError.message);
-    return;
-  }
-
-  const accountMap = new Map(
-    (accounts || []).map(account => [
-      account.id,
-      {
-        ...account,
-        role: String(account.role || 'member').toLowerCase()
-      }
-    ])
-  );
-
-  members = (data || []).map(member => {
-    const account = accountMap.get(member.auth_user_id);
-
-    return {
-      ...member,
-      account_role: account?.role || 'member',
-      is_public: account?.is_public === true
-    };
-  });
-
-  updateStatistics();
-  renderMembers();
 }
 
 // STATISTICS
 
-function updateStatistics() {
+function updateStatistics(){
   $('totalCount').textContent = members.length;
 
   $('activeCount').textContent =
@@ -337,12 +376,12 @@ function updateStatistics() {
     members.filter(m => m.is_active !== true).length;
 
   $('accountCount').textContent =
-    new Set(members.map(m => m.auth_user_id)).size;
+    new Set(members.map(m => m.auth_user_id).filter(Boolean)).size;
 }
 
 // RENDER MEMBERS
 
-function renderMembers() {
+function renderMembers(){
   const search = $('searchInput').value.trim().toLowerCase();
   const statusFilter = $('statusFilter').value;
   const roleFilter = $('roleFilter').value;
@@ -350,8 +389,10 @@ function renderMembers() {
   const accountCounts = {};
 
   members.forEach(member => {
-    accountCounts[member.auth_user_id] =
-      (accountCounts[member.auth_user_id] || 0) + 1;
+    if(member.auth_user_id){
+      accountCounts[member.auth_user_id] =
+        (accountCounts[member.auth_user_id] || 0) + 1;
+    }
   });
 
   const filtered = members.filter(member => {
@@ -360,7 +401,8 @@ function renderMembers() {
       member.member_code,
       member.application_id,
       member.account_role,
-      member.auth_user_id
+      member.auth_user_id,
+      member.id
     ];
 
     const matchesSearch = searchFields.some(value =>
@@ -386,7 +428,7 @@ function renderMembers() {
     ' member profile(s) displayed.'
   );
 
-  if (!filtered.length) {
+  if(!filtered.length){
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.textContent = 'No members found.';
@@ -410,10 +452,10 @@ function renderMembers() {
 
     const code = document.createElement('p');
     code.className = 'muted';
-    code.textContent = 'Member Code: ' +
-      (member.member_code || 'Not assigned');
+    code.textContent =
+      'Member Code: ' + (member.member_code || 'Not assigned');
 
-    identity.append(name, code);
+    identity.append(name,code);
 
     const badges = document.createElement('div');
 
@@ -424,11 +466,12 @@ function renderMembers() {
     const status = document.createElement('span');
     status.className = 'tag ' +
       (member.is_active ? 'active' : 'inactive');
+
     status.textContent =
       member.is_active ? 'ACTIVE' : 'INACTIVE';
 
-    badges.append(role, status);
-    top.append(identity, badges);
+    badges.append(role,status);
+    top.append(identity,badges);
     card.appendChild(top);
 
     // INFORMATION
@@ -442,12 +485,12 @@ function renderMembers() {
       member.is_public ? 'Public' : 'Private'
     );
 
-    addInfo(info, 'Created', formatDate(member.created_at));
+    addInfo(info,'Created',formatDate(member.created_at));
 
     addInfo(
       info,
       'Application ID',
-      member.application_id || 'Not available'
+      member.application_id
     );
 
     addInfo(
@@ -469,15 +512,18 @@ function renderMembers() {
     const detailsContent = document.createElement('div');
     detailsContent.className = 'details-content';
 
-    addInfo(detailsContent, 'Member Profile ID', member.id);
-    addInfo(detailsContent, 'Auth Account ID', member.auth_user_id);
+    addInfo(detailsContent,'Member Profile ID',member.id);
+    addInfo(detailsContent,'Auth Account ID',member.auth_user_id);
 
-    details.append(summary, detailsContent);
+    details.append(summary,detailsContent);
     card.appendChild(details);
 
     // SHARED ACCOUNT
 
-    if (accountCounts[member.auth_user_id] > 1) {
+    if(
+      member.auth_user_id &&
+      accountCounts[member.auth_user_id] > 1
+    ){
       const shared = document.createElement('div');
       shared.className = 'shared';
 
@@ -489,19 +535,29 @@ function renderMembers() {
       card.appendChild(shared);
     }
 
+    // MISSING ACCOUNT WARNING
+
+    if(!member.account_exists){
+      const warning = document.createElement('div');
+      warning.className = 'shared';
+      warning.textContent =
+        'Warning: No matching account was found in profiles.';
+      card.appendChild(warning);
+    }
+
     // OWNER ROLE MANAGEMENT
 
-    if (
+    if(
       currentRole === 'owner' &&
       member.auth_user_id !== currentUserId &&
-      ['admin', 'member'].includes(member.account_role)
-    ) {
+      ['admin','member'].includes(member.account_role)
+    ){
       const controls = document.createElement('div');
       controls.className = 'role-controls';
 
       const select = document.createElement('select');
 
-      ['member', 'admin'].forEach(value => {
+      ['member','admin'].forEach(value => {
         const option = document.createElement('option');
         option.value = value;
         option.textContent =
@@ -515,15 +571,15 @@ function renderMembers() {
       roleButton.className = 'action-button';
       roleButton.textContent = 'Update Role';
 
-      roleButton.addEventListener('click', async () => {
+      roleButton.addEventListener('click',async () => {
         const newRole = select.value;
 
-        if (newRole === member.account_role) {
+        if(newRole === member.account_role){
           setMessage('No role change selected.');
           return;
         }
 
-        if (!confirm(
+        if(!confirm(
           'Change this account role to ' +
           newRole.toUpperCase() + '?'
         )) return;
@@ -531,37 +587,37 @@ function renderMembers() {
         roleButton.disabled = true;
         roleButton.textContent = 'Updating...';
 
-        try {
-          const { error } = await db.rpc('set_member_role', {
-            target_user_id: member.auth_user_id,
-            new_role: newRole
+        try{
+          const {error} = await db.rpc('set_member_role',{
+            target_user_id:member.auth_user_id,
+            new_role:newRole
           });
 
-          if (error) throw error;
+          if(error) throw error;
 
           setMessage('Account role updated successfully.');
           await loadMembers();
 
-        } catch (error) {
+        }catch(error){
           setMessage('Role update failed: ' + error.message);
           roleButton.disabled = false;
           roleButton.textContent = 'Update Role';
         }
       });
 
-      controls.append(select, roleButton);
+      controls.append(select,roleButton);
       card.appendChild(controls);
     }
 
     // PROFILE ACTIVATION / DEACTIVATION
 
-    if (['owner', 'admin'].includes(currentRole)) {
+    if(['owner','admin'].includes(currentRole)){
       const controls = document.createElement('div');
       controls.className = 'role-controls';
 
       const statusButton = document.createElement('button');
 
-      function updateStatusButton() {
+      function updateStatusButton(){
         statusButton.className =
           'action-button ' +
           (member.is_active ? 'danger-button' : 'success-button');
@@ -574,10 +630,10 @@ function renderMembers() {
 
       updateStatusButton();
 
-      statusButton.addEventListener('click', async () => {
+      statusButton.addEventListener('click',async () => {
         const nextStatus = !member.is_active;
 
-        if (!confirm(
+        if(!confirm(
           (nextStatus ? 'Activate' : 'Deactivate') +
           ' the profile "' +
           (member.display_name || 'Unnamed Member') +
@@ -587,28 +643,25 @@ function renderMembers() {
         statusButton.disabled = true;
         statusButton.textContent = 'Updating...';
 
-        try {
-          const { data, error } = await db.rpc(
+        try{
+          const {data,error} = await db.rpc(
             'set_member_profile_status',
             {
-              p_member_profile_id: member.id,
-              p_is_active: nextStatus
+              p_member_profile_id:member.id,
+              p_is_active:nextStatus
             }
           );
 
-          if (error) throw error;
+          if(error) throw error;
 
-          if (data !== true) {
+          if(data !== true){
             throw new Error('No profile was updated.');
           }
 
-          setMessage(
-            'Member profile status updated successfully.'
-          );
-
+          setMessage('Member profile status updated successfully.');
           await loadMembers();
 
-        } catch (error) {
+        }catch(error){
           setMessage('Status update failed: ' + error.message);
           statusButton.disabled = false;
           updateStatusButton();
@@ -625,22 +678,22 @@ function renderMembers() {
 
 // MAIN
 
-async function startPanel() {
-  if (loading) return;
+async function startPanel(){
+  if(loading) return;
 
   loading = true;
   $('refreshBtn').disabled = true;
 
-  try {
+  try{
     const authorized = await verifyAdmin();
 
-    if (!authorized) return;
+    if(!authorized) return;
 
     await loadMembers();
 
-  } catch (error) {
+  }catch(error){
     setMessage('Unexpected error: ' + error.message);
-  } finally {
+  }finally{
     loading = false;
     $('refreshBtn').disabled = false;
   }
@@ -648,12 +701,13 @@ async function startPanel() {
 
 // EVENTS
 
-$('searchInput').addEventListener('input', renderMembers);
-$('statusFilter').addEventListener('change', renderMembers);
-$('roleFilter').addEventListener('change', renderMembers);
-$('refreshBtn').addEventListener('click', startPanel);
+$('searchInput').addEventListener('input',renderMembers);
+$('statusFilter').addEventListener('change',renderMembers);
+$('roleFilter').addEventListener('change',renderMembers);
 
-$('logoutBtn').addEventListener('click', async () => {
+$('refreshBtn').addEventListener('click',startPanel);
+
+$('logoutBtn').addEventListener('click',async () => {
   await db.auth.signOut();
   location.href = 'admin.html';
 });
