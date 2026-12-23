@@ -75,16 +75,13 @@ h1{font-size:23px}
 <p>Your membership information at Vertex LabX.</p>
 
 <div class="section-label">Profile Picture</div>
-
 <div class="photo-area">
 <img id="avatar" class="avatar" alt="Profile picture">
-
 <div>
 <div class="photo-actions">
 <label class="btn" for="photoInput" id="uploadLabel">Choose Photo</label>
 <button class="btn danger" id="removePhotoBtn" type="button">Remove Photo</button>
 </div>
-
 <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp">
 <p class="photo-help">JPG, PNG or WebP. Maximum size: 5 MB.</p>
 <div id="photoMessage"></div>
@@ -141,15 +138,6 @@ const d=new Date(value);
 return isNaN(d.getTime())?"—":d.toLocaleDateString();
 }
 
-function showError(error){
-console.error(error);
-$("loading").hidden=true;
-$("switcherPanel").hidden=true;
-$("content").hidden=true;
-$("error").hidden=false;
-$("error").textContent="Unable to load profile: "+(error.message||String(error));
-}
-
 function showPhotoMessage(message,isError=false){
 $("photoMessage").textContent=message;
 $("photoMessage").style.color=isError?"#ff7373":"#55d69e";
@@ -159,9 +147,17 @@ function updateAvatar(url){
 $("avatar").src=url||DEFAULT_AVATAR;
 }
 
-function getPublicUrl(path){
-const {data}=client.storage.from(BUCKET).getPublicUrl(path);
-return data.publicUrl;
+function publicUrl(path){
+return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+function showError(error){
+console.error(error);
+$("loading").hidden=true;
+$("switcherPanel").hidden=true;
+$("content").hidden=true;
+$("error").hidden=false;
+$("error").textContent="Unable to load profile: "+(error.message||String(error));
 }
 
 function renderProfile(profile){
@@ -181,14 +177,14 @@ status.textContent=profile.is_active?"ACTIVE":"INACTIVE";
 $("status").replaceChildren(status);
 
 $("photoInput").value="";
-$("removePhotoBtn").disabled=!profile.avatar_url;
+$("photoInput").disabled=!profile.is_active;
 $("uploadLabel").style.opacity=profile.is_active?"1":".5";
 $("uploadLabel").style.pointerEvents=profile.is_active?"auto":"none";
-$("photoInput").disabled=!profile.is_active;
+$("removePhotoBtn").disabled=!profile.avatar_url;
 
 updateAvatar(
 profile.avatar_url
-?getPublicUrl(profile.avatar_url)+"?v="+Date.now()
+?publicUrl(profile.avatar_url)+"?v="+Date.now()
 :DEFAULT_AVATAR
 );
 
@@ -215,6 +211,10 @@ $("profileSelect").value=profile.id;
 renderProfile(profile);
 }
 
+function makeUniqueFilename(extension){
+return "avatar-"+Date.now()+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2)+"."+extension;
+}
+
 async function uploadPhoto(file){
 if(busy||!selectedProfile||!selectedProfile.is_active||!file)return;
 
@@ -236,6 +236,7 @@ $("removePhotoBtn").disabled=true;
 $("photoInput").disabled=true;
 
 let newPath=null;
+let databaseSaved=false;
 
 try{
 const {data:sessionData,error:sessionError}=await client.auth.getSession();
@@ -244,32 +245,24 @@ if(sessionError)throw sessionError;
 const currentUser=sessionData.session?.user;
 if(!currentUser)throw new Error("No active login session.");
 
-if(currentUser.id!==user.id){
-throw new Error("Session User ID does not match loaded profile.");
-}
+if(currentUser.id!==user.id)throw new Error("Account mismatch.");
+if(selectedProfile.auth_user_id!==currentUser.id)throw new Error("Profile owner mismatch.");
+if(!selectedProfile.is_active)throw new Error("Profile is inactive.");
 
 const profileId=selectedProfile.id;
 const previousPath=selectedProfile.avatar_url;
 
-if(selectedProfile.auth_user_id!==currentUser.id){
-throw new Error("PROFILE OWNER MISMATCH.");
-}
-
-if(!selectedProfile.is_active){
-throw new Error("PROFILE IS INACTIVE.");
-}
-
-// Unique filename prevents existing-object conflicts.
 const extension={
 "image/jpeg":"jpg",
 "image/png":"png",
 "image/webp":"webp"
 }[file.type];
 
-const uniqueName="avatar-"+crypto.randomUUID()+"."+extension;
-newPath=currentUser.id+"/"+profileId+"/"+uniqueName;
+// Every upload receives a fresh path.
+const filename=makeUniqueFilename(extension);
+newPath=currentUser.id+"/"+profileId+"/"+filename;
 
-showPhotoMessage("Uploading new profile picture...");
+showPhotoMessage("Uploading new picture...");
 
 const {error:uploadError}=await client.storage
 .from(BUCKET)
@@ -283,7 +276,7 @@ if(uploadError){
 throw new Error("STORAGE UPLOAD ERROR: "+uploadError.message);
 }
 
-showPhotoMessage("Upload complete. Saving profile...");
+showPhotoMessage("Saving profile information...");
 
 const {data:updateData,error:updateError}=await client
 .from("member_profiles")
@@ -300,36 +293,35 @@ if(!updateData||updateData.length===0){
 throw new Error("DATABASE UPDATE ERROR: No row was updated.");
 }
 
-// Database update succeeded.
+databaseSaved=true;
 selectedProfile.avatar_url=newPath;
 
 const index=profiles.findIndex(p=>p.id===profileId);
 if(index!==-1)profiles[index].avatar_url=newPath;
 
-updateAvatar(getPublicUrl(newPath)+"?v="+Date.now());
+updateAvatar(publicUrl(newPath)+"?v="+Date.now());
 showPhotoMessage("Profile picture updated successfully.");
 
-// Clean up previous image only after the new image is saved.
+// Delete the previous image only after saving the new path.
 if(previousPath&&previousPath!==newPath){
-const {error:cleanupError}=await client.storage
+const {error:removeError}=await client.storage
 .from(BUCKET)
 .remove([previousPath]);
 
-if(cleanupError){
-console.warn("Old photo cleanup failed:",cleanupError);
+if(removeError){
+console.warn("Old image cleanup:",removeError);
 }
 }
 
 }catch(error){
-console.error("VERTEX PROFILE PHOTO ERROR",error);
+console.error("PHOTO UPLOAD ERROR:",error);
 
-// If database update failed, clean up the newly uploaded object.
-if(newPath&&selectedProfile?.avatar_url!==newPath){
+if(newPath&&!databaseSaved){
 const {error:cleanupError}=await client.storage
 .from(BUCKET)
 .remove([newPath]);
 
-if(cleanupError)console.warn("New photo cleanup failed:",cleanupError);
+if(cleanupError)console.warn("Cleanup error:",cleanupError);
 }
 
 showPhotoMessage(error.message||String(error),true);
@@ -345,7 +337,6 @@ $("photoInput").value="";
 
 async function removePhoto(){
 if(busy||!selectedProfile?.avatar_url)return;
-
 if(!confirm("Remove your profile picture?"))return;
 
 busy=true;
@@ -356,9 +347,6 @@ try{
 const profile=selectedProfile;
 const oldPath=profile.avatar_url;
 
-showPhotoMessage("Removing profile picture...");
-
-// Update database first.
 const {data:updateData,error:updateError}=await client
 .from("member_profiles")
 .update({avatar_url:null})
@@ -366,36 +354,27 @@ const {data:updateData,error:updateError}=await client
 .eq("auth_user_id",user.id)
 .select("id");
 
-if(updateError){
-throw new Error("DATABASE UPDATE ERROR: "+updateError.message);
-}
-
-if(!updateData||!updateData.length){
-throw new Error("DATABASE UPDATE ERROR: No row was updated.");
-}
+if(updateError)throw new Error("DATABASE UPDATE ERROR: "+updateError.message);
+if(!updateData||!updateData.length)throw new Error("No row was updated.");
 
 profile.avatar_url=null;
-
 const index=profiles.findIndex(p=>p.id===profile.id);
 if(index!==-1)profiles[index].avatar_url=null;
 
 updateAvatar(DEFAULT_AVATAR);
 showPhotoMessage("Profile picture removed.");
 
-// Delete old storage object after database update.
 const {error:deleteError}=await client.storage
 .from(BUCKET)
 .remove([oldPath]);
 
 if(deleteError){
-console.warn("Old photo cleanup failed:",deleteError);
-showPhotoMessage("Picture removed from profile. Old file cleanup failed.",true);
+console.warn("Old image cleanup failed:",deleteError);
 }
 
 }catch(error){
 console.error(error);
 showPhotoMessage(error.message||String(error),true);
-
 }finally{
 busy=false;
 $("photoInput").disabled=!selectedProfile?.is_active;
@@ -409,7 +388,6 @@ const {data:sessionData,error:sessionError}=await client.auth.getSession();
 if(sessionError)throw sessionError;
 
 user=sessionData.session?.user;
-
 if(!user){
 location.href="member.html";
 return;
@@ -424,10 +402,7 @@ const {data,error}=await client
 if(error)throw error;
 
 profiles=data||[];
-
-if(!profiles.length){
-throw new Error("No member profile found for this account.");
-}
+if(!profiles.length)throw new Error("No member profile found for this account.");
 
 const selector=$("profileSelect");
 selector.replaceChildren();
