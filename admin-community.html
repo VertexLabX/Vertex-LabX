@@ -23,7 +23,7 @@ h1{font-size:27px;margin:0 0 8px}
 .tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
 button{border:1px solid var(--line);background:var(--panel2);color:white;padding:11px 15px;border-radius:7px;cursor:pointer;font-weight:600}
 button.active{background:white;color:black}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 .danger{color:#ff8585;border-color:#733333}
 .success{color:#72dda4;border-color:#286746}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:13px}
@@ -42,7 +42,17 @@ button:disabled{opacity:.5}
 #notice{display:none;padding:12px;border-radius:8px;margin:15px 0;font-size:14px;overflow-wrap:anywhere}
 #notice.error{display:block;background:#351c1c;color:#ffaaaa}
 #notice.ok{display:block;background:#183324;color:#9be6b7}
-@media(max-width:600px){.container{padding:20px 12px}.panel{padding:14px}}
+textarea,select{
+  width:100%;padding:12px;margin-top:10px;
+  background:#101012;color:white;border:1px solid var(--line);
+  border-radius:7px;font:inherit;
+}
+textarea{min-height:110px;resize:vertical}
+.field{margin-top:14px}
+@media(max-width:600px){
+  .container{padding:20px 12px}
+  .panel{padding:14px}
+}
 </style>
 </head>
 <body>
@@ -74,6 +84,33 @@ button:disabled{opacity:.5}
   </section>
 
   <section id="messageSection" class="hidden">
+
+    <div class="panel">
+      <h2>Send Community Message</h2>
+      <div class="small">Send a message or announcement to all community members.</div>
+
+      <div class="field">
+        <label for="messageType">Message Type</label>
+        <select id="messageType">
+          <option value="text">Community Message</option>
+          <option value="announcement">Announcement</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="adminMessage">Your Message</label>
+        <textarea id="adminMessage" maxlength="2000"
+          placeholder="Write a message for the community..."></textarea>
+        <div class="small" id="characterCount">0 / 2000</div>
+      </div>
+
+      <div class="actions">
+        <button id="sendMessageBtn" class="success" onclick="sendCommunityMessage()">
+          Send Message
+        </button>
+      </div>
+    </div>
+
     <div class="item-head">
       <div>
         <h2>Community Messages</h2>
@@ -81,6 +118,7 @@ button:disabled{opacity:.5}
       </div>
       <button onclick="loadMessages()">Refresh</button>
     </div>
+
     <div id="messageList"><div class="empty">Loading...</div></div>
   </section>
 </div>
@@ -113,7 +151,9 @@ function showTab(tab){
  document.getElementById("pollTab").classList.toggle("active",tab==="polls");
  document.getElementById("messageTab").classList.toggle("active",tab==="messages");
  document.getElementById("notice").style.display="none";
- if(tab==="polls")loadPolls();else loadMessages();
+
+ if(tab==="polls")loadPolls();
+ else loadMessages();
 }
 
 async function initialize(){
@@ -136,11 +176,7 @@ async function initialize(){
    .eq("id",currentUser.id)
    .single();
 
-  if(profileError){
-   document.querySelector(".container").innerHTML=
-    "<div class='empty'>PROFILE ERROR<br><br>"+esc(profileError.message)+"<br><br>Please check the profiles table access.</div>";
-   return;
-  }
+  if(profileError)throw profileError;
 
   if(!profile){
    document.querySelector(".container").innerHTML=
@@ -163,6 +199,65 @@ async function initialize(){
    "<div class='empty'>INITIALIZATION ERROR<br><br>"+esc(error.message)+"</div>";
  }
 }
+
+/* ADMIN / OWNER MESSAGE SENDING */
+
+document.getElementById("adminMessage").addEventListener("input",function(){
+ document.getElementById("characterCount").textContent=
+  this.value.length+" / 2000";
+});
+
+async function sendCommunityMessage(){
+ const input=document.getElementById("adminMessage");
+ const button=document.getElementById("sendMessageBtn");
+
+ const message=input.value.trim();
+ const messageType=document.getElementById("messageType").value;
+
+ if(!currentUser||!["admin","owner"].includes(currentRole)){
+  notify("Admin or Owner access required.","error");
+  return;
+ }
+
+ if(!message){
+  notify("Please write a message first.","error");
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="Sending...";
+
+ try{
+  const {error}=await db
+   .from("vlx_community_messages")
+   .insert({
+    sender_id:currentUser.id,
+    message:message,
+    message_type:messageType
+   });
+
+  if(error)throw error;
+
+  input.value="";
+  document.getElementById("characterCount").textContent="0 / 2000";
+
+  notify(
+   messageType==="announcement"
+    ?"Announcement sent successfully."
+    :"Community message sent successfully."
+  );
+
+  await loadMessages();
+
+ }catch(error){
+  notify("Message could not be sent: "+error.message,"error");
+ }finally{
+  button.disabled=false;
+  button.textContent="Send Message";
+ }
+}
+
+/* POLL MANAGEMENT */
 
 async function loadPolls(){
  const box=document.getElementById("pollList");
@@ -205,11 +300,13 @@ async function loadPolls(){
 
    if(!resultError&&results){
     const total=results.reduce((s,r)=>s+Number(r.vote_count),0);
+
     resultHTML=`<div class="results">
      <div class="small">Results · ${total} total votes</div>
      ${results.map(r=>{
       const count=Number(r.vote_count);
       const percent=total?Math.round(count/total*100):0;
+
       return `<div class="result-row">
        <div class="result-info">
         <span>${esc(r.option_text)}</span>
@@ -226,6 +323,7 @@ async function loadPolls(){
 
   const card=document.createElement("div");
   card.className="panel";
+
   card.innerHTML=`
    <div class="item-head">
     <div>
@@ -237,37 +335,50 @@ async function loadPolls(){
     </div>
     <span class="status">${open?"OPEN":"CLOSED"}</span>
    </div>
+
    <div style="margin-top:14px">
     ${options.map(o=>`<div class="small" style="padding:5px 0">• ${esc(o.option_text)}</div>`).join("")}
    </div>
+
    ${resultHTML}
+
    <div class="actions">
     <button class="${open?"danger":"success"}"
      onclick="togglePoll('${poll.id}','${open?"closed":"open"}')">
      ${open?"Close Poll":"Reopen Poll"}
     </button>
+
     <button onclick="toggleResults('${poll.id}',${!poll.show_results})">
      ${poll.show_results?"Hide Results":"Publish Results"}
     </button>
    </div>`;
+
   box.appendChild(card);
  }
 }
 
 async function togglePoll(id,status){
  if(!confirm(status==="closed"?"Close this poll?":"Reopen this poll?"))return;
+
  const {error}=await db.from("vlx_polls").update({status}).eq("id",id);
+
  if(error){notify(error.message,"error");return;}
+
  notify("Poll status updated.");
  await loadPolls();
 }
 
 async function toggleResults(id,show){
- const {error}=await db.from("vlx_polls").update({show_results:show}).eq("id",id);
+ const {error}=await db.from("vlx_polls")
+  .update({show_results:show}).eq("id",id);
+
  if(error){notify(error.message,"error");return;}
+
  notify(show?"Results published.":"Results hidden.");
  await loadPolls();
 }
+
+/* MESSAGE MODERATION */
 
 async function loadMessages(){
  const box=document.getElementById("messageList");
@@ -293,6 +404,7 @@ async function loadMessages(){
  messages.forEach(m=>{
   const card=document.createElement("div");
   card.className="panel";
+
   card.innerHTML=`
    <div class="item-head">
     <div>
@@ -306,13 +418,19 @@ async function loadMessages(){
     </div>
     <span class="status">${m.is_pinned?"PINNED":"NORMAL"}</span>
    </div>
+
    <div class="message">${esc(m.message||(m.poll_id?"Poll attachment":""))}</div>
+
    <div class="actions">
     <button onclick="togglePin('${m.id}',${!m.is_pinned})">
      ${m.is_pinned?"Unpin":"Pin Message"}
     </button>
-    <button class="danger" onclick="deleteMessage('${m.id}')">Delete Message</button>
+
+    <button class="danger" onclick="deleteMessage('${m.id}')">
+     Delete Message
+    </button>
    </div>`;
+
   box.appendChild(card);
  });
 }
@@ -320,16 +438,21 @@ async function loadMessages(){
 async function togglePin(id,pinned){
  const {error}=await db.from("vlx_community_messages")
   .update({is_pinned:pinned}).eq("id",id);
+
  if(error){notify(error.message,"error");return;}
+
  notify(pinned?"Message pinned.":"Message unpinned.");
  await loadMessages();
 }
 
 async function deleteMessage(id){
  if(!confirm("Permanently delete this message?"))return;
+
  const {error}=await db.from("vlx_community_messages")
   .delete().eq("id",id);
+
  if(error){notify(error.message,"error");return;}
+
  notify("Message deleted.");
  await loadMessages();
 }
