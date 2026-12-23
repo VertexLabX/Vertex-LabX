@@ -8,169 +8,99 @@
 <title>Case Review | Vertex LabX</title>
 
 <style>
-:root {
+:root{
   --bg:#0b0b0c;
   --panel:#151517;
   --line:#303034;
   --text:#f5f5f5;
   --muted:#99999f;
+  --green:#72d49a;
+  --red:#ff7777;
+  --yellow:#e9c875;
+  --purple:#c6b5ff;
 }
-* { box-sizing:border-box; }
-
-body {
-  margin:0;
-  padding:20px;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
+*{box-sizing:border-box}
+body{
+  margin:0;padding:20px;background:var(--bg);
+  color:var(--text);font-family:Arial,sans-serif
 }
-
-.container { max-width:1100px; margin:auto; }
-
-header {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  border-bottom:1px solid var(--line);
-  padding-bottom:20px;
+.container{max-width:1100px;margin:auto}
+header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:20px
 }
-
-h1 { font-size:24px; margin:0; }
-h2 { font-size:20px; }
-h3 { font-size:16px; }
-p { line-height:1.6; }
-
-.muted { color:var(--muted); font-size:13px; }
-
-.panel {
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:18px;
-  margin-top:22px;
+h1{font-size:24px;margin:0}
+h2{font-size:20px}
+h3{font-size:16px}
+p{line-height:1.6}
+.muted{color:var(--muted);font-size:13px}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:18px;margin-top:22px
 }
-
-input, select, textarea {
-  width:100%;
-  background:#202023;
-  color:white;
-  border:1px solid #45454b;
-  border-radius:7px;
-  padding:11px;
-  font:inherit;
+input,select,textarea{
+  width:100%;background:#202023;color:white;
+  border:1px solid #45454b;border-radius:7px;
+  padding:11px;font:inherit
 }
-
-textarea { min-height:100px; resize:vertical; }
-
-button {
-  background:#202023;
-  color:white;
-  border:1px solid #45454b;
-  border-radius:7px;
-  padding:10px 14px;
-  cursor:pointer;
+textarea{min-height:110px;resize:vertical}
+button{
+  background:#202023;color:white;border:1px solid #45454b;
+  border-radius:7px;padding:10px 14px;cursor:pointer
 }
-
-button:hover { background:#343438; }
-button:disabled { opacity:.5; cursor:not-allowed; }
-.primary { background:#f2f2f2; color:#111; }
-
-.filters, .actions {
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-  margin-top:14px;
+button:hover:not(:disabled){background:#343438}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:#f2f2f2;color:#111}
+.filters,.actions{
+  display:flex;gap:10px;flex-wrap:wrap;margin-top:14px
 }
-
-.filters > * { flex:1; min-width:160px; }
-
-.case {
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:16px;
-  margin-top:14px;
+.filters>*{flex:1;min-width:160px}
+.case{
+  border:1px solid var(--line);border-radius:9px;
+  padding:16px;margin-top:14px;background:#111113
 }
-
-.case-top {
-  display:flex;
-  justify-content:space-between;
-  gap:12px;
-  flex-wrap:wrap;
+.case-top{
+  display:flex;justify-content:space-between;
+  gap:12px;flex-wrap:wrap
 }
-
-.case-code { font-size:17px; font-weight:bold; }
-
-.tag {
-  border:1px solid #555;
-  border-radius:20px;
-  padding:5px 10px;
-  font-size:12px;
-  color:#ddd;
+.case-code{font-size:17px;font-weight:bold}
+.tag{
+  display:inline-block;border:1px solid #555;
+  border-radius:20px;padding:5px 10px;font-size:12px
 }
-
-.field { margin-top:16px; }
-
-.field label {
-  display:block;
-  font-size:13px;
-  color:var(--muted);
-  margin-bottom:7px;
+.tag.pending{color:var(--yellow);border-color:#77643a}
+.tag.under_review{color:var(--purple);border-color:#51436b}
+.tag.accepted{color:#8dc8ff;border-color:#3e6380}
+.tag.rejected{color:var(--red);border-color:#754040}
+.tag.solved{color:var(--green);border-color:#38744f}
+.field{margin-top:16px}
+.field label{
+  display:block;font-size:13px;color:var(--muted);
+  margin-bottom:7px
 }
-
-.detail-box {
-  background:#202023;
-  border:1px solid var(--line);
-  border-radius:8px;
-  padding:12px;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  line-height:1.6;
+.detail-box{
+  background:#202023;border:1px solid var(--line);
+  border-radius:8px;padding:12px;white-space:pre-wrap;
+  overflow-wrap:anywhere;line-height:1.6
 }
-
-.grid {
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:12px;
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hidden{display:none!important}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+#message{min-height:20px}
+.attachment-item{padding:14px 0;border-bottom:1px solid #45454b}
+.attachment-item:last-child{border-bottom:none}
+.attachment-name{font-weight:bold;overflow-wrap:anywhere}
+.attachment-preview{
+  display:block;max-width:100%;max-height:400px;
+  margin:12px 0;border-radius:8px;object-fit:contain
 }
-
-.hidden { display:none !important; }
-.empty { text-align:center; padding:30px; color:var(--muted); }
-#message { min-height:20px; }
-
-.attachment-item {
-  padding:14px 0;
-  border-bottom:1px solid #45454b;
-}
-
-.attachment-item:last-child {
-  border-bottom:none;
-}
-
-.attachment-name {
-  font-weight:bold;
-  overflow-wrap:anywhere;
-}
-
-.attachment-preview {
-  display:block;
-  max-width:100%;
-  max-height:400px;
-  margin:12px 0;
-  border-radius:8px;
-  object-fit:contain;
-}
-
-.attachment-link {
-  color:white;
-  text-decoration:underline;
-}
-
-@media(max-width:600px) {
-  body { padding:12px; }
-  .panel { padding:13px; }
-  .grid { grid-template-columns:1fr; }
+.attachment-link{color:white;text-decoration:underline}
+.warning{color:var(--yellow)}
+@media(max-width:600px){
+  body{padding:12px}
+  .panel{padding:13px}
+  .grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -183,7 +113,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
     <h1>VERTEX LABX</h1>
     <p class="muted">Case Review & Investigation Management</p>
   </div>
-
   <div class="actions">
     <button id="refreshBtn">Refresh</button>
     <button id="logoutBtn">Logout</button>
@@ -196,7 +125,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 
   <div class="filters">
     <input id="searchInput"
-      placeholder="Search by case code or title...">
+      placeholder="Search case code or title...">
 
     <select id="statusFilter">
       <option value="">All Statuses</option>
@@ -230,7 +159,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
       <label>Category</label>
       <div id="detailCategory" class="detail-box"></div>
     </div>
-
     <div class="field">
       <label>Submitted At</label>
       <div id="detailDate" class="detail-box"></div>
@@ -254,7 +182,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
       <label>Submitter Email</label>
       <div id="detailEmail" class="detail-box"></div>
     </div>
-
     <div class="field">
       <label>Submitter User ID</label>
       <div id="detailSubmitter" class="detail-box"></div>
@@ -262,7 +189,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   </div>
 
   <div class="field">
-    <label>Assign Member</label>
+    <label>Assign Member Account</label>
     <select id="assignedMember">
       <option value="">Unassigned</option>
     </select>
@@ -301,7 +228,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   </div>
 
   <p id="saveMessage" class="muted"></p>
-
 </section>
 
 </div>
@@ -315,134 +241,171 @@ const SUPABASE_URL =
 const SUPABASE_PUBLISHABLE_KEY =
 'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
 
-const vertexSupabase = window.supabase.createClient(
+const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
 
-const message = document.getElementById('message');
-const caseList = document.getElementById('caseList');
-const detailPanel = document.getElementById('detailPanel');
+const $ = id => document.getElementById(id);
 
 let currentUser = null;
 let allCases = [];
 let members = [];
 let selectedCase = null;
 let attachmentRequestId = 0;
+let loading = false;
+let saving = false;
 
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#039;'
-  })[char]);
+function setMessage(value){
+  $('message').textContent = value;
 }
 
-function showValue(value) {
-  return value ? escapeHTML(value) : 'Not provided';
+function formatDate(value){
+  if(!value) return 'Unavailable';
+  const date = new Date(value);
+  return isNaN(date.getTime())
+    ? 'Unavailable'
+    : date.toLocaleString();
 }
 
-async function verifyAdmin() {
-  const { data: { session }, error } =
-    await vertexSupabase.auth.getSession();
+function statusLabel(value){
+  return String(value || 'pending')
+    .replaceAll('_',' ')
+    .toUpperCase();
+}
 
-  if (error || !session) {
+// AUTHORIZATION
+
+async function verifyAdmin(){
+  const {data,error} = await db.auth.getSession();
+
+  if(error || !data.session){
     location.href = 'admin.html';
     return false;
   }
 
-  const { data: profile, error: profileError } =
-    await vertexSupabase
-      .from('profiles')
-      .select('role')
-      .eq('id', session.user.id)
-      .single();
+  const {data:profile,error:profileError} = await db
+    .from('profiles')
+    .select('role')
+    .eq('id',data.session.user.id)
+    .maybeSingle();
 
-  if (
-    profileError ||
-    !profile ||
-    !['owner', 'admin'].includes(profile.role)
-  ) {
-    await vertexSupabase.auth.signOut();
-    message.textContent = 'Access denied.';
+  if(profileError || !profile){
+    setMessage('Unable to verify account permissions.');
     return false;
   }
 
-  currentUser = session.user;
+  const role = String(profile.role || '').toLowerCase();
+
+  if(!['owner','admin'].includes(role)){
+    setMessage('Access denied.');
+    return false;
+  }
+
+  currentUser = data.session.user;
   return true;
 }
 
-async function loadMembers() {
-  const { data, error } = await vertexSupabase
+// PAGINATED DATA LOADING
+
+async function fetchAll(table,columns,orderColumn){
+  const batchSize = 1000;
+  let result = [];
+  let start = 0;
+
+  while(true){
+    let query = db.from(table).select(columns);
+
+    if(orderColumn){
+      query = query.order(orderColumn,{ascending:false});
+    }
+
+    const {data,error} = await query.range(
+      start,
+      start + batchSize - 1
+    );
+
+    if(error) throw error;
+
+    const rows = data || [];
+    result = result.concat(rows);
+
+    if(rows.length < batchSize) break;
+    start += batchSize;
+  }
+
+  return result;
+}
+
+// LOAD MEMBER ACCOUNTS
+
+async function loadMembers(){
+  const {data,error} = await db
     .from('profiles')
-    .select('id, display_name')
-    .eq('role', 'member')
+    .select('id,display_name')
+    .eq('role','member')
     .order('display_name');
 
-  if (error) throw error;
+  if(error) throw error;
 
   members = data || [];
 }
 
-async function loadCases() {
-  message.textContent = 'Loading cases...';
+// LOAD CASES
 
-  const { data, error } = await vertexSupabase
-    .from('cases')
-    .select(`
-      id,
-      case_code,
-      title,
-      description,
-      category,
-      status,
-      submitted_by,
-      submitter_email,
-      assigned_member,
-      public_summary,
-      reviewed_at,
-      reviewed_by,
-      rejection_reason,
-      created_at
-    `)
-    .order('created_at', { ascending:false });
+async function loadCases(){
+  setMessage('Loading cases...');
 
-  if (error) {
-    message.textContent =
-      'Could not load cases: ' + error.message;
-    return;
+  try{
+    allCases = await fetchAll(
+      'cases',
+      `id,case_code,title,description,category,status,
+       submitted_by,submitter_email,assigned_member,
+       public_summary,reviewed_at,reviewed_by,
+       rejection_reason,created_at`,
+      'created_at'
+    );
+
+    renderCases();
+
+  }catch(error){
+    setMessage('Could not load cases: ' + error.message);
+    $('caseList').replaceChildren();
+
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Case loading failed.';
+    $('caseList').appendChild(empty);
   }
-
-  allCases = data || [];
-  renderCases();
 }
 
-function renderCases() {
-  const search = document.getElementById('searchInput')
-    .value.trim().toLowerCase();
+// CASE LIST
 
-  const status = document.getElementById('statusFilter').value;
+function renderCases(){
+  const search = $('searchInput').value.trim().toLowerCase();
+  const status = $('statusFilter').value;
 
   const filtered = allCases.filter(item => {
     const matchesSearch =
       String(item.case_code || '').toLowerCase().includes(search) ||
       String(item.title || '').toLowerCase().includes(search);
 
-    const matchesStatus = !status || item.status === status;
-
-    return matchesSearch && matchesStatus;
+    return matchesSearch && (!status || item.status === status);
   });
 
-  caseList.innerHTML = '';
+  const list = $('caseList');
+  list.replaceChildren();
 
-  message.textContent =
-    filtered.length + ' case(s) displayed.';
+  setMessage(
+    filtered.length + ' of ' + allCases.length +
+    ' case(s) displayed.'
+  );
 
-  if (!filtered.length) {
-    caseList.innerHTML =
-      '<div class="empty">No matching cases found.</div>';
+  if(!filtered.length){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'No matching cases found.';
+    list.appendChild(empty);
     return;
   }
 
@@ -450,123 +413,119 @@ function renderCases() {
     const card = document.createElement('div');
     card.className = 'case';
 
-    card.innerHTML = `
-      <div class="case-top">
-        <div>
-          <div class="case-code">
-            ${showValue(item.case_code)}
-          </div>
-          <h3>${showValue(item.title)}</h3>
-          <div class="muted">
-            ${showValue(item.category)}
-          </div>
-        </div>
-        <span class="tag">${escapeHTML(item.status)}</span>
-      </div>
+    const top = document.createElement('div');
+    top.className = 'case-top';
 
-      <p class="muted">
-        Submitted:
-        ${item.created_at
-          ? escapeHTML(new Date(item.created_at).toLocaleString())
-          : 'Unavailable'}
-      </p>
+    const identity = document.createElement('div');
 
-      <button class="openCaseBtn">Open Case & Review</button>
-    `;
+    const code = document.createElement('div');
+    code.className = 'case-code';
+    code.textContent = item.case_code || 'No case code';
 
-    card.querySelector('.openCaseBtn')
-      .addEventListener('click', () => openCase(item.id));
+    const title = document.createElement('h3');
+    title.textContent = item.title || 'Untitled Case';
 
-    caseList.appendChild(card);
+    const category = document.createElement('div');
+    category.className = 'muted';
+    category.textContent = item.category || 'Uncategorized';
+
+    identity.append(code,title,category);
+
+    const badge = document.createElement('span');
+    badge.className = 'tag ' +
+      String(item.status || 'pending').toLowerCase();
+    badge.textContent = statusLabel(item.status);
+
+    top.append(identity,badge);
+
+    const date = document.createElement('p');
+    date.className = 'muted';
+    date.textContent = 'Submitted: ' + formatDate(item.created_at);
+
+    const openButton = document.createElement('button');
+    openButton.textContent = 'Open Case & Review';
+    openButton.addEventListener('click',() => openCase(item.id));
+
+    card.append(top,date,openButton);
+    list.appendChild(card);
   });
 }
 
-function openCase(id) {
+// OPEN CASE
+
+function openCase(id){
   const item = allCases.find(c => c.id === id);
-  if (!item) return;
+  if(!item) return;
 
   selectedCase = item;
 
-  document.getElementById('detailCode').textContent =
+  $('detailCode').textContent =
     'Case Code: ' + (item.case_code || 'Unavailable');
 
-  document.getElementById('detailTitle').textContent =
-    item.title || 'Not provided';
-
-  document.getElementById('detailCategory').textContent =
-    item.category || 'Not provided';
-
-  document.getElementById('detailDate').textContent =
-    item.created_at
-      ? new Date(item.created_at).toLocaleString()
-      : 'Unavailable';
-
-  document.getElementById('detailDescription').textContent =
+  $('detailTitle').textContent = item.title || 'Not provided';
+  $('detailCategory').textContent = item.category || 'Not provided';
+  $('detailDate').textContent = formatDate(item.created_at);
+  $('detailDescription').textContent =
     item.description || 'Not provided';
 
-  document.getElementById('detailEmail').textContent =
+  $('detailEmail').textContent =
     item.submitter_email || 'Not provided';
 
-  document.getElementById('detailSubmitter').textContent =
+  $('detailSubmitter').textContent =
     item.submitted_by || 'Not provided';
 
-  document.getElementById('reviewStatus').value =
-    item.status || 'pending';
+  $('reviewStatus').value = item.status || 'pending';
+  $('publicSummary').value = item.public_summary || '';
+  $('rejectionReason').value = item.rejection_reason || '';
 
-  document.getElementById('publicSummary').value =
-    item.public_summary || '';
+  const select = $('assignedMember');
+  select.replaceChildren();
 
-  document.getElementById('rejectionReason').value =
-    item.rejection_reason || '';
-
-  const memberSelect = document.getElementById('assignedMember');
-
-  memberSelect.innerHTML =
-    '<option value="">Unassigned</option>';
+  const unassigned = document.createElement('option');
+  unassigned.value = '';
+  unassigned.textContent = 'Unassigned';
+  select.appendChild(unassigned);
 
   members.forEach(member => {
     const option = document.createElement('option');
     option.value = member.id;
-    option.textContent =
-      member.display_name || 'Unnamed Member';
-    memberSelect.appendChild(option);
+    option.textContent = member.display_name || 'Unnamed Member';
+    select.appendChild(option);
   });
 
-  memberSelect.value = item.assigned_member || '';
+  select.value = item.assigned_member || '';
 
-  document.getElementById('reviewInfo').textContent =
-    'Reviewed at: ' +
-    (item.reviewed_at
-      ? new Date(item.reviewed_at).toLocaleString()
-      : 'Not reviewed') +
-    '\nReviewed by: ' +
-    (item.reviewed_by || 'Not available');
+  $('reviewInfo').textContent =
+    'Reviewed at: ' + formatDate(item.reviewed_at) +
+    '\nReviewed by: ' + (item.reviewed_by || 'Not available');
 
-  document.getElementById('saveMessage').textContent = '';
+  $('saveMessage').textContent = '';
+  $('adminAttachmentList').textContent = 'Loading attachments...';
 
-  detailPanel.classList.remove('hidden');
+  $('detailPanel').classList.remove('hidden');
 
   loadAdminAttachments(item.id);
 
-  detailPanel.scrollIntoView({ behavior:'smooth' });
+  $('detailPanel').scrollIntoView({behavior:'smooth'});
 }
 
-async function loadAdminAttachments(caseId) {
-  const container = document.getElementById('adminAttachmentList');
+// ATTACHMENTS
 
+async function loadAdminAttachments(caseId){
+  const container = $('adminAttachmentList');
   const requestId = ++attachmentRequestId;
 
   container.textContent = 'Loading attachments...';
 
-  try {
-    const { data, error } = await vertexSupabase.functions.invoke(
+  try{
+    const {data,error} = await db.functions.invoke(
       'get-case-files',
-      { body: { case_id: caseId } }
+      {body:{case_id:caseId}}
     );
 
-    if (requestId !== attachmentRequestId) return;
+    if(requestId !== attachmentRequestId) return;
 
-    if (error || !data?.success) {
+    if(error || !data?.success){
       container.textContent =
         data?.error || error?.message ||
         'Could not load attachments.';
@@ -577,7 +536,7 @@ async function loadAdminAttachments(caseId) {
 
     const files = data.files || [];
 
-    if (!files.length) {
+    if(!files.length){
       container.textContent = 'No attachments found.';
       return;
     }
@@ -589,45 +548,39 @@ async function loadAdminAttachments(caseId) {
       const name = document.createElement('p');
       name.className = 'attachment-name';
       name.textContent = file.file_name || 'Unnamed file';
-
       wrapper.appendChild(name);
 
       const type = String(file.file_type || '').toLowerCase();
       const url = file.signed_url;
 
-      if (url && type.startsWith('image/')) {
+      if(url && type.startsWith('image/')){
         const image = document.createElement('img');
-
         image.src = url;
         image.alt = file.file_name || 'Case attachment';
         image.className = 'attachment-preview';
-
+        image.loading = 'lazy';
         wrapper.appendChild(image);
 
-      } else if (url && type.startsWith('video/')) {
+      }else if(url && type.startsWith('video/')){
         const video = document.createElement('video');
-
         video.src = url;
         video.controls = true;
         video.preload = 'metadata';
         video.className = 'attachment-preview';
-
         wrapper.appendChild(video);
       }
 
-      if (url) {
+      if(url){
         const link = document.createElement('a');
-
         link.href = url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         link.textContent = 'View / Download';
         link.className = 'attachment-link';
-
         wrapper.appendChild(link);
-      } else {
+      }else{
         const warning = document.createElement('p');
-        warning.className = 'muted';
+        warning.className = 'muted warning';
         warning.textContent = 'File link unavailable.';
         wrapper.appendChild(warning);
       }
@@ -635,115 +588,134 @@ async function loadAdminAttachments(caseId) {
       container.appendChild(wrapper);
     });
 
-  } catch (error) {
-    if (requestId !== attachmentRequestId) return;
-
+  }catch(error){
+    if(requestId !== attachmentRequestId) return;
     container.textContent =
       'Attachment loading failed: ' + error.message;
   }
 }
 
-async function saveReview() {
-  if (!selectedCase) return;
+// SAVE REVIEW
 
-  const saveButton = document.getElementById('saveReviewBtn');
-  const saveMessage = document.getElementById('saveMessage');
+async function saveReview(){
+  if(!selectedCase || saving) return;
 
-  saveButton.disabled = true;
-  saveButton.textContent = 'Saving...';
-  saveMessage.textContent = '';
+  const status = $('reviewStatus').value;
+  const rejection = $('rejectionReason').value.trim();
+
+  if(status === 'rejected' && !rejection){
+    $('saveMessage').textContent =
+      'Please provide a rejection reason.';
+    return;
+  }
+
+  if(status === 'solved' && !$('publicSummary').value.trim()){
+    $('saveMessage').textContent =
+      'Please provide a public summary before marking the case solved.';
+    return;
+  }
+
+  if(!confirm('Save the review for this case?')) return;
+
+  saving = true;
+
+  const button = $('saveReviewBtn');
+  button.disabled = true;
+  button.textContent = 'Saving...';
+  $('saveMessage').textContent = '';
 
   const caseId = selectedCase.id;
 
   const updatedData = {
-    status: document.getElementById('reviewStatus').value,
-    assigned_member:
-      document.getElementById('assignedMember').value || null,
-    public_summary:
-      document.getElementById('publicSummary').value.trim() || null,
-    rejection_reason:
-      document.getElementById('rejectionReason').value.trim() || null,
-    reviewed_at: new Date().toISOString(),
-    reviewed_by: currentUser.id
+    status,
+    assigned_member:$('assignedMember').value || null,
+    public_summary:$('publicSummary').value.trim() || null,
+    rejection_reason:rejection || null,
+    reviewed_at:new Date().toISOString(),
+    reviewed_by:currentUser.id
   };
 
-  try {
-    const { data, error } = await vertexSupabase
+  try{
+    const {data,error} = await db
       .from('cases')
       .update(updatedData)
-      .eq('id', caseId)
+      .eq('id',caseId)
       .select('id');
 
-    if (error) {
-      saveMessage.textContent =
-        'Save failed: ' + error.message;
+    if(error) throw error;
 
-    } else if (!data || data.length === 0) {
-      saveMessage.textContent =
-        'No case was updated. Check database permissions.';
-
-    } else {
-      saveMessage.textContent =
-        'Review saved successfully!';
-
-      await loadCases();
-
-      const updatedCase = allCases.find(c => c.id === caseId);
-
-      if (updatedCase) {
-        openCase(updatedCase.id);
-      }
+    if(!data || data.length === 0){
+      throw new Error(
+        'No case was updated. Check database permissions.'
+      );
     }
 
-  } catch (error) {
-    saveMessage.textContent =
+    $('saveMessage').textContent = 'Review saved successfully.';
+
+    await loadCases();
+
+    const updatedCase = allCases.find(c => c.id === caseId);
+
+    if(updatedCase){
+      openCase(updatedCase.id);
+      $('saveMessage').textContent = 'Review saved successfully.';
+    }
+
+  }catch(error){
+    $('saveMessage').textContent =
       'Save failed: ' + error.message;
 
-  } finally {
-    saveButton.disabled = false;
-    saveButton.textContent = 'Save Review';
+  }finally{
+    saving = false;
+    button.disabled = false;
+    button.textContent = 'Save Review';
   }
 }
 
-async function startPanel() {
-  const authorized = await verifyAdmin();
-  if (!authorized) return;
+// MAIN
 
-  try {
+async function startPanel(){
+  if(loading) return;
+
+  loading = true;
+  $('refreshBtn').disabled = true;
+
+  try{
+    const authorized = await verifyAdmin();
+    if(!authorized) return;
+
     await loadMembers();
     await loadCases();
-  } catch (error) {
-    message.textContent = 'Error: ' + error.message;
+
+  }catch(error){
+    setMessage('Error: ' + error.message);
+
+  }finally{
+    loading = false;
+    $('refreshBtn').disabled = false;
   }
 }
 
-document.getElementById('searchInput')
-  .addEventListener('input', renderCases);
+// EVENTS
 
-document.getElementById('statusFilter')
-  .addEventListener('change', renderCases);
+$('searchInput').addEventListener('input',renderCases);
+$('statusFilter').addEventListener('change',renderCases);
+$('refreshBtn').addEventListener('click',startPanel);
 
-document.getElementById('refreshBtn')
-  .addEventListener('click', startPanel);
+$('closeDetailsBtn').addEventListener('click',() => {
+  attachmentRequestId++;
+  selectedCase = null;
+  $('detailPanel').classList.add('hidden');
+});
 
-document.getElementById('closeDetailsBtn')
-  .addEventListener('click', () => {
-    attachmentRequestId++;
-    detailPanel.classList.add('hidden');
-    selectedCase = null;
-  });
+$('saveReviewBtn').addEventListener('click',saveReview);
 
-document.getElementById('saveReviewBtn')
-  .addEventListener('click', saveReview);
-
-document.getElementById('logoutBtn')
-  .addEventListener('click', async () => {
-    await vertexSupabase.auth.signOut();
-    location.href = 'admin.html';
-  });
+$('logoutBtn').addEventListener('click',async () => {
+  await db.auth.signOut();
+  location.href = 'admin.html';
+});
 
 startPanel();
 </script>
-
 </body>
 </html>
