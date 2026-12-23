@@ -7,139 +7,72 @@
 <meta name="theme-color" content="#0b0b0c">
 <title>Notification Control | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 :root{
-  --bg:#0b0b0c;
-  --panel:#151517;
-  --line:#303034;
-  --text:#f5f5f5;
-  --muted:#99999f;
+  --bg:#0b0b0c;--panel:#151517;--line:#303034;
+  --text:#f5f5f5;--muted:#99999f;
 }
 *{box-sizing:border-box}
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
-  line-height:1.6;
-}
-header{
-  padding:20px;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-}
-.logo{
-  font-size:20px;
-  font-weight:800;
-  letter-spacing:2px;
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;line-height:1.6}
+header{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:20px;font-weight:800;letter-spacing:2px}
 .logo span{color:var(--muted)}
-.container{
-  max-width:750px;
-  margin:auto;
-  padding:25px 16px;
-}
-.panel{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:20px;
-  margin-top:18px;
-}
-h1{font-size:28px;margin:10px 0}
-label{
-  display:block;
-  font-size:13px;
-  color:var(--muted);
-  margin:17px 0 7px;
-}
+.container{max-width:1000px;margin:auto;padding:25px 16px}
+h1{font-size:28px;margin:8px 0}
+h2{font-size:19px;margin:0 0 15px}
+p{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:20px}
+label{display:block;font-size:13px;color:var(--muted);margin:15px 0 7px}
 input,textarea,select{
-  width:100%;
-  padding:12px;
-  background:#202023;
-  color:white;
-  border:1px solid var(--line);
-  border-radius:7px;
-  font:inherit;
+  width:100%;padding:12px;background:#202023;color:white;
+  border:1px solid var(--line);border-radius:7px;font:inherit;
 }
-textarea{
-  min-height:110px;
-  resize:vertical;
-}
-button{
-  padding:12px 17px;
-  background:white;
-  color:black;
-  border:0;
-  border-radius:7px;
-  font-weight:700;
-  cursor:pointer;
-}
-button:disabled{
-  opacity:.5;
-  cursor:not-allowed;
-}
-.header-btn{
-  margin:0;
-}
-#sendBtn{
-  width:100%;
-  margin-top:20px;
-}
-#notice{
-  display:block;
-  padding:13px;
-  margin-top:15px;
-  border-radius:8px;
-  overflow-wrap:anywhere;
-  background:#202023;
-  color:#ddd;
-}
-#notice.error{
-  background:#351c1c;
-  color:#ffaaaa;
-}
-#notice.ok{
-  background:#183324;
-  color:#9be6b7;
-}
-.small{
-  font-size:12px;
-  color:var(--muted);
-  margin-top:8px;
-}
-@media(max-width:500px){
-  header{padding:15px}
+textarea{min-height:100px;resize:vertical}
+button{padding:11px 16px;background:white;color:#111;border:0;border-radius:6px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:transparent;color:white;border:1px solid #666}
+.header-btn{margin:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.notice{padding:13px;margin-top:15px;border-radius:7px;background:#202023;color:#ddd;overflow-wrap:anywhere}
+.notice.error{background:#351c1c;color:#ffaaaa}
+.notice.ok{background:#183324;color:#9be6b7}
+.small{font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.stat{background:#202023;border:1px solid var(--line);padding:15px;border-radius:8px}
+.stat strong{display:block;font-size:25px}
+.stat span{font-size:12px;color:var(--muted)}
+.history-item{border:1px solid var(--line);background:#101012;border-radius:8px;padding:16px;margin-top:12px}
+.history-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.history-item h3{font-size:16px;margin:8px 0}
+.history-item p{margin:6px 0;overflow-wrap:anywhere}
+.status{font-size:11px;font-weight:700;letter-spacing:1px;padding:4px 8px;border-radius:4px}
+.read{background:#183324;color:#9be6b7}
+.unread{background:#382b16;color:#ffd58a}
+.meta{font-size:12px;color:var(--muted);margin-top:12px}
+.empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed #444;border-radius:8px;margin-top:15px}
+@media(max-width:600px){
   h1{font-size:24px}
-  .panel{padding:16px}
+  .stats{grid-template-columns:1fr}
+  .panel{padding:15px}
 }
 </style>
 </head>
-
 <body>
 
 <header>
   <div class="logo">VERTEX <span>LABX</span></div>
-  <button type="button" class="header-btn"
-    onclick="location.href='admin.html'">
-    Dashboard
-  </button>
+  <button class="secondary header-btn" onclick="location.href='admin.html'">Dashboard</button>
 </header>
 
-<div class="container">
-
+<main class="container">
+  <div class="small">ADMINISTRATION / NOTIFICATIONS</div>
   <h1>Notification Control</h1>
-  <div class="small">Send notifications to community members.</div>
+  <p>Send notifications and track delivery and read status.</p>
 
-  <div id="notice" role="status" aria-live="polite">
-    Initializing...
-  </div>
+  <div id="notice" class="notice">Initializing...</div>
 
-  <div class="panel">
+  <section class="panel">
+    <h2>Send Notification</h2>
 
     <label for="recipient">Recipient</label>
     <select id="recipient" disabled>
@@ -147,18 +80,10 @@ button:disabled{
     </select>
 
     <label for="title">Notification Title</label>
-    <input
-      id="title"
-      maxlength="100"
-      placeholder="Notification title"
-    >
+    <input id="title" maxlength="100" placeholder="Notification title">
 
     <label for="message">Message</label>
-    <textarea
-      id="message"
-      maxlength="1000"
-      placeholder="Write your notification..."
-    ></textarea>
+    <textarea id="message" maxlength="1000" placeholder="Write your notification..."></textarea>
 
     <label for="type">Notification Type</label>
     <select id="type">
@@ -169,71 +94,94 @@ button:disabled{
     </select>
 
     <label for="link">Target Link (optional)</label>
-    <input
-      id="link"
-      maxlength="500"
-      placeholder="community.html"
-    >
+    <input id="link" maxlength="500" placeholder="community.html">
 
-    <div class="small">
-      Leave the target link empty if no destination is required.
-    </div>
-
-    <button type="button" id="sendBtn" disabled>
+    <button id="sendBtn" style="width:100%;margin-top:20px" disabled>
       Send Notification
     </button>
+  </section>
 
-  </div>
-</div>
+  <section class="panel">
+    <div class="history-top">
+      <div>
+        <h2>Sent Notification History</h2>
+        <div class="small">Notifications sent through this control panel.</div>
+      </div>
+      <button id="refreshBtn" class="secondary">Refresh History</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <strong id="totalCount">—</strong>
+        <span>Total Recipients</span>
+      </div>
+      <div class="stat">
+        <strong id="readCount">—</strong>
+        <span>Read</span>
+      </div>
+      <div class="stat">
+        <strong id="unreadCount">—</strong>
+        <span>Unread</span>
+      </div>
+    </div>
+
+    <label for="historyFilter">Filter History</label>
+    <select id="historyFilter">
+      <option value="all">All Notifications</option>
+      <option value="read">Read</option>
+      <option value="unread">Unread</option>
+    </select>
+
+    <div id="history">
+      <div class="empty">Loading notification history...</div>
+    </div>
+  </section>
+</main>
 
 <script>
-const SUPABASE_URL =
-  "https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
+const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 
-const SUPABASE_KEY =
-  "sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let db = null;
-let adminReady = false;
+let currentUser=null;
+let adminReady=false;
+let historyRows=[];
+let profileMap={};
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 
 function show(message,type=""){
-  const box=$("notice");
-  box.textContent=message;
-  box.className=type;
-  box.style.display="block";
+  $("notice").textContent=message;
+  $("notice").className="notice "+type;
+}
+
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#039;"
+  })[char]);
+}
+
+function formatDate(value){
+  if(!value)return "Not recorded";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return "Unknown";
+  return date.toLocaleString();
 }
 
 function validLink(link){
   if(!link)return true;
-
   return /^(https?:\/\/|\/|[a-zA-Z0-9_-]+\.html(?:[?#].*)?$)/.test(link);
 }
 
 async function initialize(){
   try{
-    if(!window.supabase){
-      throw new Error("Supabase library could not load.");
-    }
-
-    db=window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
-
-    const {data:{session},error:authError} =
-      await db.auth.getSession();
-
+    const {data:{session},error:authError}=await db.auth.getSession();
     if(authError)throw authError;
+    if(!session)throw new Error("Please login to your admin account first.");
 
-    if(!session){
-      throw new Error(
-        "Please login to your admin account first."
-      );
-    }
-
-    const {data:profile,error:profileError} = await db
+    const {data:profile,error:profileError}=await db
       .from("profiles")
       .select("role")
       .eq("id",session.user.id)
@@ -241,15 +189,14 @@ async function initialize(){
 
     if(profileError)throw profileError;
 
-    const role=String(profile?.role||"")
-      .trim()
-      .toLowerCase();
-
+    const role=String(profile?.role||"").toLowerCase().trim();
     if(!["admin","owner"].includes(role)){
       throw new Error("Admin access required.");
     }
 
-    const {data:members,error:memberError} = await db
+    currentUser=session.user;
+
+    const {data:members,error:memberError}=await db
       .from("profiles")
       .select("id,display_name")
       .eq("role","member")
@@ -258,10 +205,10 @@ async function initialize(){
     if(memberError)throw memberError;
 
     const select=$("recipient");
-
     select.innerHTML='<option value="all">All Members</option>';
 
     (members||[]).forEach(member=>{
+      profileMap[member.id]=member.display_name||"Member";
       const option=document.createElement("option");
       option.value=member.id;
       option.textContent=member.display_name||"Member";
@@ -272,140 +219,164 @@ async function initialize(){
     select.disabled=false;
     $("sendBtn").disabled=false;
 
-    show(
-      "Ready. "+(members||[]).length+" members loaded.",
-      "ok"
-    );
+    show("Ready. "+members.length+" members loaded.","ok");
+    await loadHistory();
 
   }catch(error){
-    console.error("Initialization error:",error);
-    show(
-      "INITIALIZATION ERROR: "+error.message,
-      "error"
-    );
+    console.error(error);
+    show("INITIALIZATION ERROR: "+error.message,"error");
   }
 }
 
 async function sendNotification(){
+  if(!adminReady)return show("Admin verification incomplete.","error");
+
   const btn=$("sendBtn");
-
-  if(!adminReady){
-    show(
-      "Admin verification incomplete. Reload the page.",
-      "error"
-    );
-    return;
-  }
-
   const title=$("title").value.trim();
   const message=$("message").value.trim();
   const type=$("type").value;
   const link=$("link").value.trim();
   const selected=$("recipient").value;
 
-  if(!title||!message){
-    show("Please enter both title and message.","error");
-    return;
-  }
-
-  if(!validLink(link)){
-    show("Invalid target link.","error");
-    return;
-  }
+  if(!title||!message)return show("Enter both title and message.","error");
+  if(!validLink(link))return show("Invalid target link.","error");
 
   btn.disabled=true;
   btn.textContent="Sending...";
   show("Sending notification...");
 
   try{
-    let query=db
-      .from("profiles")
-      .select("id")
-      .eq("role","member");
+    let query=db.from("profiles").select("id").eq("role","member");
+    if(selected!=="all")query=query.eq("id",selected);
 
-    if(selected!=="all"){
-      query=query.eq("id",selected);
-    }
-
-    const {data:members,error:membersError}=await query;
-
-    if(membersError){
-      throw new Error(
-        "Recipient error: "+membersError.message
-      );
-    }
-
-    if(!members||members.length===0){
-      throw new Error("No recipients found.");
-    }
+    const {data:members,error:memberError}=await query;
+    if(memberError)throw memberError;
+    if(!members?.length)throw new Error("No recipients found.");
 
     const rows=members.map(member=>({
       user_id:member.id,
-      title:title,
+      sender_id:currentUser.id,
+      title,
       body:message,
       notification_type:type,
       target_url:link||null,
-      is_read:false
+      is_read:false,
+      read_at:null
     }));
 
     const {error:insertError}=await db
       .from("vlx_notifications")
       .insert(rows);
 
-    if(insertError){
-      throw new Error(
-        "Database rejected notification: "+
-        insertError.message+
-        " (Code: "+insertError.code+")"
-      );
-    }
+    if(insertError)throw insertError;
 
-    show(
-      "SUCCESS: Notification sent to "+
-      members.length+" member(s).",
-      "ok"
-    );
+    show("SUCCESS: Sent to "+members.length+" member(s).","ok");
 
     $("title").value="";
     $("message").value="";
     $("link").value="";
 
+    await loadHistory();
+
   }catch(error){
-    console.error("Notification error:",error);
-
-    show(
-      "SEND ERROR: "+error.message,
-      "error"
-    );
-
+    console.error(error);
+    show("SEND ERROR: "+error.message,"error");
   }finally{
     btn.disabled=false;
     btn.textContent="Send Notification";
   }
 }
 
-$("sendBtn").addEventListener(
-  "click",
-  sendNotification
-);
+async function loadHistory(){
+  $("history").innerHTML='<div class="empty">Loading...</div>';
 
-window.addEventListener("error",event=>{
-  show(
-    "JAVASCRIPT ERROR: "+event.message,
-    "error"
-  );
-});
+  try{
+    const {data:rows,error}=await db
+      .from("vlx_notifications")
+      .select("id,user_id,sender_id,title,body,notification_type,target_url,is_read,created_at,read_at")
+      .not("sender_id","is",null)
+      .order("created_at",{ascending:false})
+      .limit(500);
 
-window.addEventListener("unhandledrejection",event=>{
-  show(
-    "ASYNC ERROR: "+
-    (event.reason?.message||String(event.reason)),
-    "error"
-  );
-});
+    if(error)throw error;
+
+    historyRows=rows||[];
+
+    const ids=[...new Set(historyRows.flatMap(row=>[row.user_id,row.sender_id]).filter(Boolean))];
+
+    if(ids.length){
+      const {data:profiles,error:profilesError}=await db
+        .from("profiles")
+        .select("id,display_name,role")
+        .in("id",ids);
+
+      if(profilesError)throw profilesError;
+
+      profileMap={};
+      (profiles||[]).forEach(profile=>{
+        profileMap[profile.id]=profile.display_name||profile.role||"User";
+      });
+    }
+
+    renderHistory();
+  }catch(error){
+    console.error(error);
+    $("history").innerHTML=
+      '<div class="empty">Could not load history: '+escapeHTML(error.message)+'</div>';
+  }
+}
+
+function renderHistory(){
+  const read=historyRows.filter(row=>row.is_read).length;
+  const unread=historyRows.length-read;
+
+  $("totalCount").textContent=historyRows.length;
+  $("readCount").textContent=read;
+  $("unreadCount").textContent=unread;
+
+  const filter=$("historyFilter").value;
+
+  const filtered=historyRows.filter(row=>{
+    if(filter==="read")return row.is_read;
+    if(filter==="unread")return !row.is_read;
+    return true;
+  });
+
+  if(!filtered.length){
+    $("history").innerHTML='<div class="empty">No notification records found.</div>';
+    return;
+  }
+
+  $("history").innerHTML=filtered.map(row=>{
+    const status=row.is_read
+      ? '<span class="status read">READ</span>'
+      : '<span class="status unread">UNREAD</span>';
+
+    return `
+      <article class="history-item">
+        <div class="history-top">
+          <span class="small">${escapeHTML(row.notification_type||"Notification")}</span>
+          ${status}
+        </div>
+        <h3>${escapeHTML(row.title)}</h3>
+        <p>${escapeHTML(row.body)}</p>
+        <div class="meta">
+          <div><strong>Recipient:</strong> ${escapeHTML(profileMap[row.user_id]||"Unknown member")}</div>
+          <div><strong>Sent by:</strong> ${escapeHTML(profileMap[row.sender_id]||"Admin")}</div>
+          <div><strong>Sent:</strong> ${escapeHTML(formatDate(row.created_at))}</div>
+          <div><strong>Read:</strong> ${escapeHTML(formatDate(row.read_at))}</div>
+          ${row.target_url?'<div><strong>Target:</strong> '+escapeHTML(row.target_url)+'</div>':''}
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+$("sendBtn").addEventListener("click",sendNotification);
+$("refreshBtn").addEventListener("click",loadHistory);
+$("historyFilter").addEventListener("change",renderHistory);
 
 initialize();
 </script>
-
 </body>
 </html>
