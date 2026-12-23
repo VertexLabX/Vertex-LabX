@@ -10,15 +10,9 @@
 
 <style>
 :root{
-  --bg:#0b0b0c;
-  --panel:#151517;
-  --panel2:#202023;
-  --line:#303034;
-  --text:#f5f5f5;
-  --muted:#99999f;
-  --green:#55d69e;
-  --red:#ff8585;
-  --yellow:#e9c46a;
+  --bg:#0b0b0c;--panel:#151517;--panel2:#202023;
+  --line:#303034;--text:#f5f5f5;--muted:#99999f;
+  --green:#55d69e;--red:#ff8585;--yellow:#e9c46a;
   --blue:#83baff;
 }
 *{box-sizing:border-box}
@@ -28,9 +22,9 @@ body{
 }
 .container{max-width:1000px;margin:auto}
 header{
-  display:flex;justify-content:space-between;
-  align-items:center;gap:12px;flex-wrap:wrap;
-  padding-bottom:20px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+  gap:12px;flex-wrap:wrap;padding-bottom:20px;
+  border-bottom:1px solid var(--line);
 }
 h1{font-size:24px;margin:0}
 h2{font-size:20px;margin:0 0 12px}
@@ -42,18 +36,19 @@ p{line-height:1.6}
   border-radius:12px;padding:20px;margin-top:22px;
 }
 button,a{
-  display:inline-block;background:var(--panel2);
-  color:white;border:1px solid #45454b;
-  border-radius:7px;padding:10px 14px;
-  cursor:pointer;text-decoration:none;font:inherit;
+  display:inline-block;background:var(--panel2);color:white;
+  border:1px solid #45454b;border-radius:7px;
+  padding:10px 14px;cursor:pointer;text-decoration:none;font:inherit;
 }
 button:hover,a:hover{background:#343438}
 button:disabled{opacity:.5;cursor:not-allowed}
-input,select{
+.primary{background:#f2f2f2;color:#111;border-color:#f2f2f2}
+input,select,textarea{
   width:100%;background:var(--panel2);color:white;
   border:1px solid #45454b;border-radius:7px;
   padding:12px;font:inherit;
 }
+textarea{min-height:130px;resize:vertical}
 .filters{
   display:grid;grid-template-columns:2fr 1fr;
   gap:12px;margin-top:18px;
@@ -74,31 +69,33 @@ input,select{
 }
 .tag.pending{border-color:var(--yellow);color:var(--yellow)}
 .tag.under_review{border-color:var(--blue);color:var(--blue)}
-.tag.accepted{border-color:var(--green);color:var(--green)}
+.tag.accepted,.tag.solved{border-color:var(--green);color:var(--green)}
 .tag.rejected{border-color:var(--red);color:var(--red)}
-.tag.solved{border-color:var(--green);color:var(--green)}
 .detail{
   background:var(--panel2);border:1px solid var(--line);
   border-radius:8px;padding:13px;white-space:pre-wrap;
   overflow-wrap:anywhere;line-height:1.6;margin-top:8px;
 }
 .field{margin-top:15px}
-.field label{color:var(--muted);font-size:12px}
+.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
 .hidden{display:none!important}
-.empty{padding:30px 10px;text-align:center;color:var(--muted)}
-#message{overflow-wrap:anywhere}
-.attachment-item{padding:14px 0;border-bottom:1px solid #45454b}
-.attachment-item:last-child{border-bottom:none}
+.empty{padding:25px 10px;text-align:center;color:var(--muted)}
+#message,#updateMessage{overflow-wrap:anywhere}
+.attachment-item,.update-item{
+  padding:14px 0;border-bottom:1px solid #45454b;
+}
+.attachment-item:last-child,.update-item:last-child{border-bottom:none}
 .attachment-name{font-weight:bold;overflow-wrap:anywhere}
 .attachment-preview{
   display:block;max-width:100%;max-height:350px;
   margin:10px 0;border-radius:8px;object-fit:contain;
 }
 .attachment-link{color:white;text-decoration:underline}
+.update-date{color:var(--muted);font-size:12px}
+.update-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 footer{text-align:center;color:#666;font-size:12px;padding:28px}
 @media(max-width:600px){
-  body{padding:12px}
-  .panel{padding:14px}
+  body{padding:12px}.panel{padding:14px}
   .filters{grid-template-columns:1fr}
 }
 </style>
@@ -135,7 +132,6 @@ footer{text-align:center;color:#666;font-size:12px;padding:28px}
       <option value="solved">Solved</option>
     </select>
   </div>
-
   <div id="caseList"></div>
 </section>
 
@@ -171,16 +167,37 @@ footer{text-align:center;color:#666;font-size:12px;padding:28px}
   </div>
   <div class="field">
     <label>Attachments</label>
-    <div class="detail" id="attachmentList">Open a case to load attachments.</div>
+    <div class="detail" id="attachmentList">Loading...</div>
   </div>
   <div class="field">
     <label>Submitted At</label>
     <div class="detail" id="detailDate"></div>
   </div>
 
+  <div class="field">
+    <h2>Investigation Updates</h2>
+    <p class="muted">
+      Submit your findings and investigation progress for this case.
+      Updates will be visible to authorized administrators.
+    </p>
+    <textarea id="updateInput"
+      maxlength="10000"
+      placeholder="Write your investigation progress, findings or observations..."></textarea>
+    <div class="case-top" style="margin-top:10px">
+      <span class="muted" id="charCount">0 / 10000</span>
+      <button class="primary" id="submitUpdateBtn">Submit Update</button>
+    </div>
+    <p class="muted" id="updateMessage"></p>
+  </div>
+
+  <div class="field">
+    <h3>Previous Updates</h3>
+    <div class="detail" id="updateHistory">Loading updates...</div>
+  </div>
+
   <p class="muted">
-    This is a read-only case view. Members cannot change
-    case status or investigation assignments here.
+    Members can submit investigation updates but cannot change
+    case status or assignment.
   </p>
 </section>
 
@@ -189,10 +206,10 @@ footer{text-align:center;color:#666;font-size:12px;padding:28px}
 
 <script>
 const SUPABASE_URL =
-  'https://xnwnzhhtziejtnxtvfay.supabase.co';
+'https://xnwnzhhtziejtnxtvfay.supabase.co';
 
 const SUPABASE_PUBLISHABLE_KEY =
-  'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
+'sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i';
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -204,9 +221,11 @@ const $ = id => document.getElementById(id);
 let currentUser = null;
 let activeProfile = null;
 let allCases = [];
+let selectedCase = null;
 let attachmentRequestId = 0;
 let isInitializing = false;
 let isLoading = false;
+let isSubmitting = false;
 
 function setMessage(message){
   $('message').textContent = message;
@@ -249,7 +268,6 @@ async function initialize(){
 
   try{
     const {data,error} = await db.auth.getSession();
-
     if(error) throw error;
 
     if(!data.session){
@@ -260,7 +278,6 @@ async function initialize(){
     currentUser = data.session.user;
 
     let selectedId;
-
     try{
       selectedId = localStorage.getItem(
         'vertex_selected_profile_' + currentUser.id
@@ -270,8 +287,7 @@ async function initialize(){
     }
 
     if(!selectedId){
-      $('profileInfo').textContent =
-        'No selected profile was found.';
+      $('profileInfo').textContent = 'No selected profile found.';
       setMessage('Please select a member profile from your dashboard.');
       return;
     }
@@ -287,9 +303,8 @@ async function initialize(){
     if(profileError) throw profileError;
 
     if(!profile){
-      $('profileInfo').textContent =
-        'Return to your dashboard and select an active profile.';
-      setMessage('This profile is unavailable or inactive.');
+      $('profileInfo').textContent = 'Profile unavailable or inactive.';
+      setMessage('Return to your dashboard and select an active profile.');
       return;
     }
 
@@ -313,11 +328,11 @@ async function loadCases(){
 
   isLoading = true;
   $('refreshBtn').disabled = true;
-
   setMessage('Loading your assigned cases...');
   $('caseList').replaceChildren();
 
   attachmentRequestId++;
+  selectedCase = null;
   $('detailPanel').classList.add('hidden');
 
   try{
@@ -329,15 +344,8 @@ async function loadCases(){
       const {data,error} = await db
         .from('cases')
         .select(`
-          id,
-          case_code,
-          title,
-          description,
-          category,
-          status,
-          public_summary,
-          assigned_member,
-          created_at
+          id,case_code,title,description,category,status,
+          public_summary,assigned_member,created_at
         `)
         .eq('assigned_member',currentUser.id)
         .order('created_at',{ascending:false})
@@ -372,9 +380,7 @@ function renderCases(){
       String(item.case_code || '').toLowerCase().includes(search) ||
       String(item.title || '').toLowerCase().includes(search);
 
-    const matchesStatus = !status || item.status === status;
-
-    return matchesSearch && matchesStatus;
+    return matchesSearch && (!status || item.status === status);
   });
 
   const list = $('caseList');
@@ -382,7 +388,7 @@ function renderCases(){
 
   setMessage(filtered.length + ' assigned case(s) found.');
 
-  if(filtered.length === 0){
+  if(!filtered.length){
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.textContent = allCases.length
@@ -438,6 +444,7 @@ async function openCase(id){
 
   if(!item || item.assigned_member !== currentUser.id) return;
 
+  selectedCase = item;
   const requestId = ++attachmentRequestId;
 
   setDetail('detailCode',item.case_code);
@@ -448,36 +455,48 @@ async function openCase(id){
   setDetail('detailSummary',item.public_summary);
   setDetail('detailDate',formatDate(item.created_at));
 
-  $('detailPanel').classList.remove('hidden');
+  $('updateInput').value = '';
+  $('charCount').textContent = '0 / 10000';
+  $('updateMessage').textContent = '';
 
-  const container = $('attachmentList');
-  container.textContent = 'Loading attachments...';
+  $('detailPanel').classList.remove('hidden');
+  $('attachmentList').textContent = 'Loading attachments...';
+  $('updateHistory').textContent = 'Loading updates...';
 
   $('detailPanel').scrollIntoView({
     behavior:'smooth',
     block:'start'
   });
 
+  await Promise.all([
+    loadAttachments(item.id,requestId),
+    loadUpdates(item.id,requestId)
+  ]);
+}
+
+// ATTACHMENTS
+
+async function loadAttachments(caseId,requestId){
+  const container = $('attachmentList');
+
   try{
     const {data,error} = await db.functions.invoke(
       'get-case-files',
-      {body:{case_id:item.id}}
+      {body:{case_id:caseId}}
     );
 
     if(requestId !== attachmentRequestId) return;
 
     if(error || !data || !data.success){
       container.textContent =
-        data?.error ||
-        error?.message ||
-        'Could not load attachments.';
+        data?.error || error?.message || 'Could not load attachments.';
       return;
     }
 
     const files = Array.isArray(data.files) ? data.files : [];
     container.replaceChildren();
 
-    if(files.length === 0){
+    if(!files.length){
       container.textContent = 'No attachments found.';
       return;
     }
@@ -531,20 +550,129 @@ async function openCase(id){
 
   }catch(error){
     if(requestId !== attachmentRequestId) return;
-    container.textContent =
-      'Attachment loading failed: ' + error.message;
+    container.textContent = 'Attachment loading failed: ' + error.message;
   }
 }
 
+// INVESTIGATION UPDATE HISTORY
+
+async function loadUpdates(caseId,requestId){
+  const container = $('updateHistory');
+
+  try{
+    const {data,error} = await db
+      .from('case_investigation_updates')
+      .select('id,update_text,created_at,member_id')
+      .eq('case_id',caseId)
+      .eq('member_id',currentUser.id)
+      .order('created_at',{ascending:false});
+
+    if(requestId !== attachmentRequestId) return;
+    if(error) throw error;
+
+    container.replaceChildren();
+
+    if(!data || !data.length){
+      container.textContent = 'No investigation updates submitted yet.';
+      return;
+    }
+
+    data.forEach(item => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'update-item';
+
+      const date = document.createElement('p');
+      date.className = 'update-date';
+      date.textContent = formatDate(item.created_at);
+
+      const content = document.createElement('div');
+      content.className = 'update-text';
+      content.textContent = item.update_text;
+
+      wrapper.append(date,content);
+      container.appendChild(wrapper);
+    });
+
+  }catch(error){
+    if(requestId !== attachmentRequestId) return;
+    container.textContent = 'Could not load updates: ' + error.message;
+  }
+}
+
+// SUBMIT INVESTIGATION UPDATE
+
+async function submitUpdate(){
+  if(isSubmitting || !selectedCase || !currentUser) return;
+
+  if(selectedCase.assigned_member !== currentUser.id){
+    $('updateMessage').textContent = 'This case is not assigned to your account.';
+    return;
+  }
+
+  const updateText = $('updateInput').value.trim();
+
+  if(!updateText){
+    $('updateMessage').textContent = 'Please write an investigation update.';
+    return;
+  }
+
+  if(updateText.length > 10000){
+    $('updateMessage').textContent = 'Update is too long.';
+    return;
+  }
+
+  isSubmitting = true;
+  const button = $('submitUpdateBtn');
+  button.disabled = true;
+  button.textContent = 'Submitting...';
+  $('updateMessage').textContent = '';
+
+  try{
+    const {error} = await db
+      .from('case_investigation_updates')
+      .insert({
+        case_id:selectedCase.id,
+        member_id:currentUser.id,
+        update_text:updateText
+      });
+
+    if(error) throw error;
+
+    $('updateInput').value = '';
+    $('charCount').textContent = '0 / 10000';
+    $('updateMessage').textContent = 'Investigation update submitted successfully.';
+
+    const requestId = attachmentRequestId;
+    await loadUpdates(selectedCase.id,requestId);
+
+  }catch(error){
+    $('updateMessage').textContent =
+      'Submission failed: ' + error.message;
+
+  }finally{
+    isSubmitting = false;
+    button.disabled = false;
+    button.textContent = 'Submit Update';
+  }
+}
+
+// EVENTS
+
 $('searchInput').addEventListener('input',renderCases);
 $('statusFilter').addEventListener('change',renderCases);
-
 $('refreshBtn').addEventListener('click',loadCases);
+$('submitUpdateBtn').addEventListener('click',submitUpdate);
+
+$('updateInput').addEventListener('input',() => {
+  $('charCount').textContent =
+    $('updateInput').value.length + ' / 10000';
+});
 
 $('closeBtn').addEventListener('click',() => {
   attachmentRequestId++;
-  $('attachmentList').textContent =
-    'Open a case to load attachments.';
+  selectedCase = null;
+  $('attachmentList').textContent = 'Open a case to load attachments.';
+  $('updateHistory').textContent = 'Open a case to view updates.';
   $('detailPanel').classList.add('hidden');
 });
 
@@ -554,7 +682,7 @@ $('logoutBtn').addEventListener('click',async () => {
   location.replace('member.html');
 });
 
-db.auth.onAuthStateChange((event) => {
+db.auth.onAuthStateChange(event => {
   if(event === 'SIGNED_OUT'){
     location.replace('member.html');
   }
