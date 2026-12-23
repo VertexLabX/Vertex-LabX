@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101010">
 <title>Member Management | Vertex LabX</title>
 
@@ -30,7 +30,7 @@ header{
   align-items:center;gap:12px;flex-wrap:wrap;
   border-bottom:1px solid var(--line);padding-bottom:20px
 }
-h1{font-size:24px}
+h1{font-size:24px;margin:0}
 h2{font-size:20px}
 h3{font-size:17px}
 .panel{
@@ -93,7 +93,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .shared{
   margin-top:12px;padding:9px 11px;background:#24202e;
   border:1px solid #51436b;border-radius:7px;
-  color:var(--accent);font-size:13px
+  color:var(--accent);font-size:13px;overflow-wrap:anywhere
+}
+.warning{
+  background:#302020;border-color:#754040;color:#ffaaaa
 }
 .role-controls{
   display:flex;gap:10px;margin-top:15px;flex-wrap:wrap
@@ -109,9 +112,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .details summary{
   cursor:pointer;color:#c6b5ff;font-size:13px
 }
-.details-content{
-  display:grid;gap:9px;margin-top:12px
-}
+.details-content{display:grid;gap:9px;margin-top:12px}
 code{
   color:#d5c9ff;overflow-wrap:anywhere;white-space:normal
 }
@@ -135,7 +136,7 @@ code{
     <h1>VERTEX LABX</h1>
     <p class="muted">Member Management</p>
   </div>
-  <div>
+  <div class="role-controls">
     <button id="refreshBtn">Refresh</button>
     <button id="logoutBtn">Logout</button>
   </div>
@@ -202,16 +203,13 @@ const db = window.supabase.createClient(
 
 const $ = id => document.getElementById(id);
 
-const message = $('message');
-const memberList = $('memberList');
-
 let members = [];
 let currentUserId = null;
 let currentRole = null;
 let loading = false;
 
 function setMessage(text){
-  message.textContent = text;
+  $('message').textContent = text;
 }
 
 function addInfo(parent,label,value){
@@ -238,22 +236,26 @@ function formatDate(value){
     : date.toLocaleString();
 }
 
-// FETCH ALL ROWS IN BATCHES
+function makeButton(text,className,handler){
+  const button = document.createElement('button');
+  button.textContent = text;
+  button.className = className || '';
+  button.addEventListener('click',handler);
+  return button;
+}
+
+// FETCH ALL ROWS
 
 async function fetchAllRows(table,fields,orderColumn){
   const batchSize = 1000;
-  let allRows = [];
+  const allRows = [];
   let from = 0;
 
   while(true){
-    let query = db
-      .from(table)
-      .select(fields);
+    let query = db.from(table).select(fields);
 
     if(orderColumn){
-      query = query.order(orderColumn,{
-        ascending:false
-      });
+      query = query.order(orderColumn,{ascending:false});
     }
 
     const {data,error} = await query.range(
@@ -264,7 +266,7 @@ async function fetchAllRows(table,fields,orderColumn){
     if(error) throw error;
 
     const rows = data || [];
-    allRows = allRows.concat(rows);
+    allRows.push(...rows);
 
     if(rows.length < batchSize) break;
 
@@ -301,6 +303,7 @@ async function verifyAdmin(){
 
   if(!['owner','admin'].includes(currentRole)){
     setMessage('Access denied.');
+    await db.auth.signOut();
     return false;
   }
 
@@ -311,57 +314,44 @@ async function verifyAdmin(){
 
 async function loadMembers(){
   setMessage('Loading all member profiles...');
-  memberList.replaceChildren();
+  $('memberList').replaceChildren();
 
-  try{
-    const [profileRows,accountRows] = await Promise.all([
-      fetchAllRows(
-        'member_profiles',
-        'id,auth_user_id,application_id,member_code,display_name,is_active,created_at',
-        'created_at'
-      ),
-      fetchAllRows(
-        'profiles',
-        'id,role,is_public',
-        null
-      )
-    ]);
+  const [profileRows,accountRows] = await Promise.all([
+    fetchAllRows(
+      'member_profiles',
+      'id,auth_user_id,application_id,member_code,display_name,is_active,created_at',
+      'created_at'
+    ),
+    fetchAllRows(
+      'profiles',
+      'id,role,is_public',
+      null
+    )
+  ]);
 
-    const accountMap = new Map(
-      accountRows.map(account => [
-        account.id,
-        {
-          role:String(account.role || 'member').toLowerCase(),
-          is_public:account.is_public === true
-        }
-      ])
-    );
+  const accountMap = new Map(
+    accountRows.map(account => [
+      account.id,
+      {
+        role:String(account.role || 'member').toLowerCase(),
+        is_public:account.is_public === true
+      }
+    ])
+  );
 
-    members = profileRows.map(member => {
-      const account = accountMap.get(member.auth_user_id);
+  members = profileRows.map(member => {
+    const account = accountMap.get(member.auth_user_id);
 
-      return {
-        ...member,
-        account_role:account?.role || 'member',
-        is_public:account?.is_public === true,
-        account_exists:!!account
-      };
-    });
+    return {
+      ...member,
+      account_role:account?.role || 'member',
+      is_public:account?.is_public === true,
+      account_exists:!!account
+    };
+  });
 
-    updateStatistics();
-    renderMembers();
-
-  }catch(error){
-    members = [];
-    updateStatistics();
-    setMessage('Member loading failed: ' + error.message);
-    memberList.replaceChildren();
-
-    const empty = document.createElement('div');
-    empty.className = 'empty';
-    empty.textContent = 'Unable to load member profiles.';
-    memberList.appendChild(empty);
-  }
+  updateStatistics();
+  renderMembers();
 }
 
 // STATISTICS
@@ -376,7 +366,92 @@ function updateStatistics(){
     members.filter(m => m.is_active !== true).length;
 
   $('accountCount').textContent =
-    new Set(members.map(m => m.auth_user_id).filter(Boolean)).size;
+    new Set(
+      members.map(m => m.auth_user_id).filter(Boolean)
+    ).size;
+}
+
+// ROLE UPDATE
+
+async function updateAccountRole(member,newRole,button){
+  if(!['member','admin'].includes(newRole)){
+    setMessage('Invalid role.');
+    return;
+  }
+
+  if(member.auth_user_id === currentUserId){
+    setMessage('You cannot change your own role here.');
+    return;
+  }
+
+  if(newRole === member.account_role){
+    setMessage('No role change selected.');
+    return;
+  }
+
+  if(!confirm(
+    'Change this account role to ' +
+    newRole.toUpperCase() + '?'
+  )) return;
+
+  button.disabled = true;
+  button.textContent = 'Updating...';
+
+  try{
+    const {error} = await db.rpc('set_member_role',{
+      target_user_id:member.auth_user_id,
+      new_role:newRole
+    });
+
+    if(error) throw error;
+
+    setMessage('Account role updated successfully.');
+    await loadMembers();
+
+  }catch(error){
+    setMessage('Role update failed: ' + error.message);
+    button.disabled = false;
+    button.textContent = 'Update Role';
+  }
+}
+
+// PROFILE STATUS UPDATE
+
+async function updateProfileStatus(member,nextStatus,button){
+  if(!confirm(
+    (nextStatus ? 'Activate' : 'Deactivate') +
+    ' the profile "' +
+    (member.display_name || 'Unnamed Member') +
+    '"?'
+  )) return;
+
+  button.disabled = true;
+  button.textContent = 'Updating...';
+
+  try{
+    const {data,error} = await db.rpc(
+      'set_member_profile_status',
+      {
+        p_member_profile_id:member.id,
+        p_is_active:nextStatus
+      }
+    );
+
+    if(error) throw error;
+
+    if(data !== true){
+      throw new Error('No profile was updated.');
+    }
+
+    setMessage('Member profile status updated successfully.');
+    await loadMembers();
+
+  }catch(error){
+    setMessage('Status update failed: ' + error.message);
+    button.disabled = false;
+    button.textContent =
+      nextStatus ? 'Activate Profile' : 'Deactivate Profile';
+  }
 }
 
 // RENDER MEMBERS
@@ -421,7 +496,7 @@ function renderMembers(){
     return matchesSearch && matchesStatus && matchesRole;
   });
 
-  memberList.replaceChildren();
+  $('memberList').replaceChildren();
 
   setMessage(
     filtered.length + ' of ' + members.length +
@@ -432,7 +507,7 @@ function renderMembers(){
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.textContent = 'No members found.';
-    memberList.appendChild(empty);
+    $('memberList').appendChild(empty);
     return;
   }
 
@@ -479,25 +554,12 @@ function renderMembers(){
     const info = document.createElement('div');
     info.className = 'member-info';
 
-    addInfo(
-      info,
-      'Account Visibility',
-      member.is_public ? 'Public' : 'Private'
-    );
+    addInfo(info,'Account Visibility',
+      member.is_public ? 'Public' : 'Private');
 
     addInfo(info,'Created',formatDate(member.created_at));
-
-    addInfo(
-      info,
-      'Application ID',
-      member.application_id
-    );
-
-    addInfo(
-      info,
-      'Member Code',
-      member.member_code || 'Not assigned'
-    );
+    addInfo(info,'Application ID',member.application_id);
+    addInfo(info,'Member Code',member.member_code);
 
     card.appendChild(info);
 
@@ -539,7 +601,7 @@ function renderMembers(){
 
     if(!member.account_exists){
       const warning = document.createElement('div');
-      warning.className = 'shared';
+      warning.className = 'shared warning';
       warning.textContent =
         'Warning: No matching account was found in profiles.';
       card.appendChild(warning);
@@ -549,6 +611,7 @@ function renderMembers(){
 
     if(
       currentRole === 'owner' &&
+      member.account_exists &&
       member.auth_user_id !== currentUserId &&
       ['admin','member'].includes(member.account_role)
     ){
@@ -567,43 +630,11 @@ function renderMembers(){
 
       select.value = member.account_role;
 
-      const roleButton = document.createElement('button');
-      roleButton.className = 'action-button';
-      roleButton.textContent = 'Update Role';
-
-      roleButton.addEventListener('click',async () => {
-        const newRole = select.value;
-
-        if(newRole === member.account_role){
-          setMessage('No role change selected.');
-          return;
-        }
-
-        if(!confirm(
-          'Change this account role to ' +
-          newRole.toUpperCase() + '?'
-        )) return;
-
-        roleButton.disabled = true;
-        roleButton.textContent = 'Updating...';
-
-        try{
-          const {error} = await db.rpc('set_member_role',{
-            target_user_id:member.auth_user_id,
-            new_role:newRole
-          });
-
-          if(error) throw error;
-
-          setMessage('Account role updated successfully.');
-          await loadMembers();
-
-        }catch(error){
-          setMessage('Role update failed: ' + error.message);
-          roleButton.disabled = false;
-          roleButton.textContent = 'Update Role';
-        }
-      });
+      const roleButton = makeButton(
+        'Update Role',
+        'action-button',
+        () => updateAccountRole(member,select.value,roleButton)
+      );
 
       controls.append(select,roleButton);
       card.appendChild(controls);
@@ -615,64 +646,20 @@ function renderMembers(){
       const controls = document.createElement('div');
       controls.className = 'role-controls';
 
-      const statusButton = document.createElement('button');
+      const nextStatus = member.is_active !== true;
 
-      function updateStatusButton(){
-        statusButton.className =
-          'action-button ' +
-          (member.is_active ? 'danger-button' : 'success-button');
-
-        statusButton.textContent =
-          member.is_active
-            ? 'Deactivate Profile'
-            : 'Activate Profile';
-      }
-
-      updateStatusButton();
-
-      statusButton.addEventListener('click',async () => {
-        const nextStatus = !member.is_active;
-
-        if(!confirm(
-          (nextStatus ? 'Activate' : 'Deactivate') +
-          ' the profile "' +
-          (member.display_name || 'Unnamed Member') +
-          '"?'
-        )) return;
-
-        statusButton.disabled = true;
-        statusButton.textContent = 'Updating...';
-
-        try{
-          const {data,error} = await db.rpc(
-            'set_member_profile_status',
-            {
-              p_member_profile_id:member.id,
-              p_is_active:nextStatus
-            }
-          );
-
-          if(error) throw error;
-
-          if(data !== true){
-            throw new Error('No profile was updated.');
-          }
-
-          setMessage('Member profile status updated successfully.');
-          await loadMembers();
-
-        }catch(error){
-          setMessage('Status update failed: ' + error.message);
-          statusButton.disabled = false;
-          updateStatusButton();
-        }
-      });
+      const statusButton = makeButton(
+        nextStatus ? 'Activate Profile' : 'Deactivate Profile',
+        'action-button ' +
+          (nextStatus ? 'success-button' : 'danger-button'),
+        () => updateProfileStatus(member,nextStatus,statusButton)
+      );
 
       controls.appendChild(statusButton);
       card.appendChild(controls);
     }
 
-    memberList.appendChild(card);
+    $('memberList').appendChild(card);
   });
 }
 
@@ -692,7 +679,7 @@ async function startPanel(){
     await loadMembers();
 
   }catch(error){
-    setMessage('Unexpected error: ' + error.message);
+    setMessage('Loading failed: ' + error.message);
   }finally{
     loading = false;
     $('refreshBtn').disabled = false;
