@@ -7,13 +7,8 @@
 <meta name="theme-color" content="#0b0b0c">
 <title>My Profile | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-:root{
---bg:#0b0b0c;--panel:#151517;--panel2:#1c1c1f;
---line:#303034;--text:#f5f5f5;--muted:#99999f;
---green:#55d69e;--red:#ff7373;--accent:#c6b5ff
-}
+:root{--bg:#0b0b0c;--panel:#151517;--panel2:#1c1c1f;--line:#303034;--text:#f5f5f5;--muted:#99999f;--green:#55d69e;--red:#ff7373;--accent:#c6b5ff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
 header{min-height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 6%;flex-wrap:wrap}
@@ -46,15 +41,9 @@ select{width:100%;padding:13px;background:var(--panel2);color:white;border:1px s
 .photo-help{font-size:12px;margin-top:12px}
 #photoMessage{font-size:13px;margin-top:12px;overflow-wrap:anywhere}
 #photoInput{display:none}
-@media(max-width:600px){
-header{padding:12px 5%}
-.panel{padding:19px}
-h1{font-size:23px}
-.photo-area{gap:16px}
-}
+@media(max-width:600px){header{padding:12px 5%}.panel{padding:19px}h1{font-size:23px}.photo-area{gap:16px}}
 </style>
 </head>
-
 <body>
 <header>
 <div class="logo">VERTEX <span>LABX</span></div>
@@ -73,9 +62,7 @@ h1{font-size:23px}
 <section id="content" class="panel" hidden>
 <h1>My Member Profile</h1>
 <p>Your membership information at Vertex LabX.</p>
-
 <div class="section-label">Profile Picture</div>
-
 <div class="photo-area">
 <img id="avatar" class="avatar" alt="Profile picture">
 <div>
@@ -105,10 +92,8 @@ h1{font-size:23px}
 <div class="info"><small>Profile ID</small><strong id="profileId">—</strong></div>
 </div>
 </section>
-
 <div id="error" class="panel" hidden></div>
 </main>
-
 <div class="footer">VERTEX LABX · VERITAS IN VERTEX</div>
 
 <script>
@@ -116,14 +101,10 @@ const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
 const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 const BUCKET="profile-photos";
 const MAX_FILE_SIZE=5*1024*1024;
-
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 
-let profiles=[];
-let user=null;
-let selectedProfile=null;
-let busy=false;
+let profiles=[],user=null,selectedProfile=null,busy=false;
 
 const DEFAULT_AVATAR="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
@@ -134,8 +115,8 @@ const DEFAULT_AVATAR="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(`
 
 function displayDate(value){
 if(!value)return "—";
-const date=new Date(value);
-return isNaN(date.getTime())?"—":date.toLocaleDateString();
+const d=new Date(value);
+return isNaN(d.getTime())?"—":d.toLocaleDateString();
 }
 
 function showError(error){
@@ -144,7 +125,7 @@ $("loading").hidden=true;
 $("switcherPanel").hidden=true;
 $("content").hidden=true;
 $("error").hidden=false;
-$("error").textContent="Unable to load profile: "+error.message;
+$("error").textContent="Unable to load profile: "+(error.message||String(error));
 }
 
 function showPhotoMessage(message,isError=false){
@@ -158,25 +139,17 @@ return user.id+"/"+profile.id+"/avatar";
 
 function updateAvatar(url){
 $("avatar").src=url||DEFAULT_AVATAR;
-$("avatar").style.visibility="visible";
 }
 
 async function loadPhoto(profile){
 updateAvatar(DEFAULT_AVATAR);
-
 if(!profile.avatar_url)return;
-
-const path=photoPath(profile);
-const {data}=client.storage.from(BUCKET).getPublicUrl(path);
-
-if(selectedProfile?.id===profile.id){
-updateAvatar(data.publicUrl);
-}
+const {data}=client.storage.from(BUCKET).getPublicUrl(photoPath(profile));
+if(selectedProfile?.id===profile.id)updateAvatar(data.publicUrl+"?v="+Date.now());
 }
 
 function renderProfile(profile){
 selectedProfile=profile;
-
 $("name").textContent=profile.display_name||"—";
 $("code").textContent=profile.member_code||"—";
 $("email").textContent=user.email||"—";
@@ -207,36 +180,21 @@ $("content").hidden=false;
 async function selectProfile(profileId){
 const profile=profiles.find(p=>p.id===profileId);
 if(!profile)return;
-
-try{
-localStorage.setItem("vertex_selected_profile_"+user.id,profile.id);
-}catch(error){}
-
+try{localStorage.setItem("vertex_selected_profile_"+user.id,profile.id)}catch(e){}
 $("profileSelect").value=profile.id;
-showPhotoMessage("Loading profile picture...");
 renderProfile(profile);
 }
 
 async function uploadPhoto(file){
-if(busy||!selectedProfile||!selectedProfile.is_active)return;
-if(!file)return;
+if(busy||!selectedProfile||!selectedProfile.is_active||!file)return;
 
-const allowed=["image/jpeg","image/png","image/webp"];
-
-if(!allowed.includes(file.type)){
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
 showPhotoMessage("Please select a JPG, PNG or WebP image.",true);
 $("photoInput").value="";
 return;
 }
-
-if(file.size>MAX_FILE_SIZE){
-showPhotoMessage("Image must be 5 MB or smaller.",true);
-$("photoInput").value="";
-return;
-}
-
-if(file.size===0){
-showPhotoMessage("The selected file is empty.",true);
+if(file.size>MAX_FILE_SIZE||file.size===0){
+showPhotoMessage("Image must be larger than 0 and 5 MB or smaller.",true);
 $("photoInput").value="";
 return;
 }
@@ -248,34 +206,43 @@ $("removePhotoBtn").disabled=true;
 try{
 const path=photoPath(selectedProfile);
 
-const {error:uploadError}=await client.storage
-.from(BUCKET)
-.upload(path,file,{
-upsert:true,
-contentType:file.type,
-cacheControl:"3600"
+showPhotoMessage("Step 1/2: Uploading image to Storage...");
+
+const {error:uploadError}=await client.storage.from(BUCKET).upload(path,file,{
+upsert:true,contentType:file.type,cacheControl:"3600"
 });
 
-if(uploadError)throw uploadError;
+if(uploadError){
+throw new Error("STORAGE UPLOAD ERROR: "+uploadError.message);
+}
 
-const {error:updateError}=await client
+showPhotoMessage("Step 2/2: Saving profile information...");
+
+const {data:updateData,error:updateError}=await client
 .from("member_profiles")
 .update({avatar_url:path})
 .eq("id",selectedProfile.id)
-.eq("auth_user_id",user.id);
+.eq("auth_user_id",user.id)
+.select("id");
 
-if(updateError)throw updateError;
+if(updateError){
+throw new Error("DATABASE UPDATE ERROR: "+updateError.message);
+}
+
+if(!updateData||updateData.length===0){
+throw new Error("DATABASE UPDATE ERROR: No row was updated. Check member_profiles UPDATE permission.");
+}
 
 selectedProfile.avatar_url=path;
 const index=profiles.findIndex(p=>p.id===selectedProfile.id);
 if(index!==-1)profiles[index].avatar_url=path;
 
-showPhotoMessage("Profile picture updated successfully.");
 await loadPhoto(selectedProfile);
+showPhotoMessage("Profile picture updated successfully.");
 
 }catch(error){
 console.error(error);
-showPhotoMessage("Upload failed: "+error.message,true);
+showPhotoMessage(error.message||String(error),true);
 }finally{
 busy=false;
 $("uploadLabel").textContent="Choose Photo";
@@ -286,7 +253,6 @@ $("photoInput").value="";
 
 async function removePhoto(){
 if(busy||!selectedProfile?.avatar_url)return;
-
 if(!confirm("Remove your profile picture?"))return;
 
 busy=true;
@@ -294,20 +260,20 @@ $("removePhotoBtn").disabled=true;
 
 try{
 const path=photoPath(selectedProfile);
+showPhotoMessage("Removing image...");
 
-const {error:deleteError}=await client.storage
-.from(BUCKET)
-.remove([path]);
+const {error:deleteError}=await client.storage.from(BUCKET).remove([path]);
+if(deleteError)throw new Error("STORAGE DELETE ERROR: "+deleteError.message);
 
-if(deleteError)throw deleteError;
-
-const {error:updateError}=await client
+const {data:updateData,error:updateError}=await client
 .from("member_profiles")
 .update({avatar_url:null})
 .eq("id",selectedProfile.id)
-.eq("auth_user_id",user.id);
+.eq("auth_user_id",user.id)
+.select("id");
 
-if(updateError)throw updateError;
+if(updateError)throw new Error("DATABASE UPDATE ERROR: "+updateError.message);
+if(!updateData||updateData.length===0)throw new Error("DATABASE UPDATE ERROR: No row was updated.");
 
 selectedProfile.avatar_url=null;
 const index=profiles.findIndex(p=>p.id===selectedProfile.id);
@@ -315,10 +281,9 @@ if(index!==-1)profiles[index].avatar_url=null;
 
 updateAvatar(DEFAULT_AVATAR);
 showPhotoMessage("Profile picture removed.");
-
 }catch(error){
 console.error(error);
-showPhotoMessage("Could not remove picture: "+error.message,true);
+showPhotoMessage(error.message||String(error),true);
 }finally{
 busy=false;
 $("removePhotoBtn").disabled=!selectedProfile?.avatar_url;
@@ -331,19 +296,13 @@ const {data:sessionData,error:sessionError}=await client.auth.getSession();
 if(sessionError)throw sessionError;
 
 user=sessionData.session?.user;
-if(!user){
-location.href="member.html";
-return;
-}
+if(!user){location.href="member.html";return;}
 
-const {data,error}=await client
-.from("member_profiles")
+const {data,error}=await client.from("member_profiles")
 .select("id,auth_user_id,application_id,member_code,display_name,is_active,created_at,avatar_url")
-.eq("auth_user_id",user.id)
-.order("created_at",{ascending:false});
+.eq("auth_user_id",user.id).order("created_at",{ascending:false});
 
 if(error)throw error;
-
 profiles=data||[];
 if(!profiles.length)throw new Error("No member profile found for this account.");
 
@@ -353,39 +312,26 @@ selector.replaceChildren();
 profiles.forEach(profile=>{
 const option=document.createElement("option");
 option.value=profile.id;
-option.textContent=(profile.display_name||"Unnamed Member")+
-" — "+(profile.member_code||"No Code")+
-(profile.is_active?"":" (Inactive)");
+option.textContent=(profile.display_name||"Unnamed Member")+" — "+
+(profile.member_code||"No Code")+(profile.is_active?"":" (Inactive)");
 selector.appendChild(option);
 });
 
 $("switcherPanel").hidden=profiles.length<=1;
 
 let selectedId=null;
-try{
-selectedId=localStorage.getItem("vertex_selected_profile_"+user.id);
-}catch(error){}
-
+try{selectedId=localStorage.getItem("vertex_selected_profile_"+user.id)}catch(e){}
 let selected=profiles.find(p=>p.id===selectedId);
 if(!selected)selected=profiles.find(p=>p.is_active===true)||profiles[0];
 
-$("profileSelect").addEventListener("change",()=>{
-selectProfile(selector.value);
-});
-
+$("profileSelect").addEventListener("change",()=>selectProfile(selector.value));
 await selectProfile(selected.id);
 
-}catch(error){
-showError(error);
-}
+}catch(error){showError(error);}
 }
 
-$("photoInput").addEventListener("change",event=>{
-uploadPhoto(event.target.files?.[0]);
-});
-
+$("photoInput").addEventListener("change",event=>uploadPhoto(event.target.files?.[0]));
 $("removePhotoBtn").addEventListener("click",removePhoto);
-
 initialize();
 </script>
 </body>
