@@ -7,189 +7,544 @@
 <meta name="theme-color" content="#0b0b0c">
 <title>Leaderboard | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-:root{--bg:#0b0b0c;--panel:#151517;--border:#29292d;--text:#f5f5f5;--muted:#999}
+:root{
+  --bg:#0b0b0c;
+  --panel:#151517;
+  --panel2:#1c1c1f;
+  --border:#303034;
+  --text:#f5f5f5;
+  --muted:#99999f;
+  --green:#55d69e;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:22px 6%;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:900;letter-spacing:2px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+}
 a{color:inherit;text-decoration:none}
-main{max-width:850px;margin:35px auto;padding:0 18px}
-h1{font-size:30px;margin-bottom:8px}
-.sub{color:var(--muted);font-size:14px}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-top:24px}
-.top{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
-.top-card{background:#19191c;border:1px solid var(--border);border-radius:12px;padding:20px 10px;text-align:center}
+header{
+  padding:20px 6%;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+}
+.logo{font-weight:900;letter-spacing:2px}
+.back{color:var(--muted);font-size:14px}
+.back:hover{color:white}
+main{
+  max-width:850px;
+  margin:35px auto;
+  padding:0 18px;
+}
+.heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+}
+h1{font-size:30px;margin:0 0 8px}
+h3{margin:0 0 16px}
+.sub{color:var(--muted);font-size:14px;line-height:1.6}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px;
+  margin-top:24px;
+}
+.top{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-top:22px;
+}
+.top-card{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:20px 10px;
+  text-align:center;
+}
+.top-card.first{border-color:#777}
 .medal{font-size:27px}
-.top-name{font-weight:bold;margin:12px 0 6px;overflow-wrap:anywhere}
+.top-name{
+  font-weight:bold;
+  margin:12px 0 6px;
+  overflow-wrap:anywhere;
+}
 .points{font-size:22px;font-weight:800}
-.rank-row{display:flex;align-items:center;gap:14px;padding:16px 5px;border-bottom:1px solid var(--border)}
+.rank-label{
+  color:var(--muted);
+  font-size:11px;
+  margin-top:8px;
+  letter-spacing:1px;
+}
+.rank-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:16px 5px;
+  border-bottom:1px solid var(--border);
+}
 .rank-row:last-child{border-bottom:0}
-.rank{width:35px;color:var(--muted);font-weight:bold}
-.name{flex:1;font-weight:600;overflow-wrap:anywhere}
-.score{font-weight:bold;font-variant-numeric:tabular-nums}
-.me{color:#fff;background:#222228;border-radius:8px;padding:3px 7px;font-size:11px;margin-left:7px}
-#message{color:var(--muted);padding:18px 0}
-button{background:#f5f5f5;color:#111;border:0;padding:10px 16px;border-radius:7px;font-weight:bold;cursor:pointer}
-@media(max-width:500px){.top{gap:7px}.top-card{padding:15px 5px}.points{font-size:18px}.top-name{font-size:13px}}
+.rank{
+  width:42px;
+  color:var(--muted);
+  font-weight:bold;
+  flex-shrink:0;
+}
+.name{
+  flex:1;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+.score{
+  font-weight:bold;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.me{
+  color:#fff;
+  background:#33333b;
+  border-radius:8px;
+  padding:3px 7px;
+  font-size:11px;
+  margin-left:7px;
+}
+.my-position{
+  background:#202025;
+  border:1px solid #44444b;
+  border-radius:10px;
+  padding:15px;
+  margin-top:20px;
+  line-height:1.6;
+}
+#message{
+  color:var(--muted);
+  padding:15px 0;
+  font-size:14px;
+  line-height:1.6;
+}
+.refresh{
+  background:#f5f5f5;
+  color:#111;
+  border:0;
+  padding:10px 16px;
+  border-radius:7px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.refresh:disabled{opacity:.5;cursor:not-allowed}
+.updated{
+  color:var(--muted);
+  font-size:11px;
+  margin-top:15px;
+}
+.empty{
+  text-align:center;
+  padding:35px 10px;
+  color:var(--muted);
+}
+.footer{
+  text-align:center;
+  color:#666;
+  font-size:12px;
+  padding:25px;
+}
+@media(max-width:500px){
+  .top{gap:7px}
+  .top-card{padding:15px 5px}
+  .points{font-size:18px}
+  .top-name{font-size:13px}
+  .rank-row{gap:8px}
+  .rank{width:32px}
+  .score{font-size:13px}
+  h1{font-size:25px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
   <a class="logo" href="index.html">VERTEX LABX</a>
-  <a href="member.html">← Dashboard</a>
+  <a class="back" href="member.html">← Dashboard</a>
 </header>
 
 <main>
-  <h1>Leaderboard</h1>
-  <div class="sub">The ranking of Vertex LabX members</div>
+
+  <div class="heading">
+    <div>
+      <h1>Leaderboard</h1>
+      <div class="sub">The overall ranking of Vertex LabX members.</div>
+    </div>
+    <button class="refresh" id="refreshButton" type="button">
+      Refresh
+    </button>
+  </div>
 
   <section class="top" id="topThree"></section>
 
   <section class="panel">
     <h3>Overall Rankings</h3>
+
     <div id="message">Loading leaderboard...</div>
     <div id="rankings"></div>
+
+    <div id="myPosition" class="my-position hidden"></div>
+
+    <div class="updated" id="updatedAt"></div>
   </section>
+
 </main>
 
+<div class="footer">VERTEX LABX · VERITAS IN VERTEX</div>
+
 <script>
-const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
-const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+"use strict";
 
-let currentUser=null;
+const SUPABASE_URL =
+  "https://xnwnzhhtziejtnxtvfay.supabase.co";
 
-async function initialize(){
-  const {data:{session}}=await client.auth.getSession();
+const SUPABASE_KEY =
+  "sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
 
-  if(!session){
-    location.href="member.html";
-    return;
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let refreshTimer = null;
+let loading = false;
+let requestVersion = 0;
+let isAuthorized = false;
+
+const $ = id => document.getElementById(id);
+
+function formatScore(value){
+  return Number(value).toLocaleString("en-US",{
+    maximumFractionDigits:2
+  });
+}
+
+function showMessage(message){
+  $("message").textContent = message;
+}
+
+function clearLeaderboard(){
+  $("topThree").replaceChildren();
+  $("rankings").replaceChildren();
+  $("myPosition").classList.add("hidden");
+  $("updatedAt").textContent = "";
+}
+
+function createElement(tag,className,text){
+  const element = document.createElement(tag);
+
+  if(className) element.className = className;
+  if(text !== undefined) element.textContent = text;
+
+  return element;
+}
+
+function createTopCard(item,index){
+  const medals = ["🥇","🥈","🥉"];
+
+  const card = createElement(
+    "div",
+    "top-card" + (index===0 ? " first" : "")
+  );
+
+  const medal = createElement("div","medal",medals[index]);
+  const name = createElement("div","top-name",item.name);
+  const points = createElement("div","points",formatScore(item.score));
+  const label = createElement("div","rank-label","POINTS");
+
+  card.append(medal,name,points,label);
+
+  return card;
+}
+
+function createRankRow(item,index){
+  const row = createElement("div","rank-row");
+
+  const rank = createElement(
+    "div",
+    "rank",
+    "#" + item.rank
+  );
+
+  const name = createElement("div","name",item.name);
+
+  if(item.id === currentUser.id){
+    const badge = createElement("span","me","YOU");
+    name.appendChild(badge);
   }
 
-  currentUser=session.user;
+  const score = createElement(
+    "div",
+    "score",
+    formatScore(item.score) + " pts"
+  );
 
-  const {data:profile,error}=await client
+  row.append(rank,name,score);
+
+  return row;
+}
+
+async function checkAccess(){
+  const {data,error} = await client.auth.getSession();
+
+  if(error) throw error;
+
+  const session = data.session;
+
+  if(!session){
+    location.replace("member.html");
+    return false;
+  }
+
+  currentUser = session.user;
+
+  const {data:profile,error:profileError} = await client
     .from("profiles")
     .select("role")
     .eq("id",currentUser.id)
     .maybeSingle();
 
-  if(error){
-    document.getElementById("message").textContent=error.message;
-    return;
-  }
+  if(profileError) throw profileError;
 
-  const role=String(profile?.role||"").trim().toLowerCase();
+  const role = String(profile?.role || "")
+    .trim()
+    .toLowerCase();
 
   if(!["member","admin","owner"].includes(role)){
-    document.getElementById("message").textContent="Member access required.";
-    return;
+    showMessage("Member access required.");
+    return false;
   }
 
-  await loadLeaderboard();
-  setInterval(loadLeaderboard,15000);
+  if(role === "member"){
+    const {data:membership,error:membershipError} = await client
+      .from("member_profiles")
+      .select("id")
+      .eq("auth_user_id",currentUser.id)
+      .eq("is_active",true)
+      .limit(1);
+
+    if(membershipError) throw membershipError;
+
+    if(!membership || membership.length === 0){
+      showMessage("An active membership is required.");
+      return false;
+    }
+  }
+
+  return true;
 }
 
 async function loadLeaderboard(){
-  const message=document.getElementById("message");
-  const rankings=document.getElementById("rankings");
-  const top=document.getElementById("topThree");
+  if(!isAuthorized || !currentUser || loading) return;
 
-  message.textContent="Updating...";
-  
-  const {data:participants,error}=await client
-    .from("vlx_game_participants")
-    .select("user_id,score");
+  loading = true;
 
-  if(error){
-    message.textContent="Could not load scores: "+error.message;
-    return;
+  const version = ++requestVersion;
+  $("refreshButton").disabled = true;
+  showMessage("Updating leaderboard...");
+
+  try{
+
+    // Load game participation scores.
+    const {data:participants,error} = await client
+      .from("vlx_game_participants")
+      .select("user_id,score");
+
+    if(error) throw error;
+    if(version !== requestVersion) return;
+
+    const totals = {};
+
+    (participants || []).forEach(item=>{
+      const id = item.user_id;
+      const score = Number(item.score);
+
+      if(!id || !Number.isFinite(score)) return;
+
+      totals[id] = (totals[id] || 0) + score;
+    });
+
+    const userIds = Object.keys(totals);
+
+    if(userIds.length === 0){
+      clearLeaderboard();
+      showMessage("No scores available yet.");
+      return;
+    }
+
+    // Only include accounts with at least one active member profile.
+    const {data:activeProfiles,error:activeError} = await client
+      .from("member_profiles")
+      .select("auth_user_id")
+      .eq("is_active",true)
+      .in("auth_user_id",userIds);
+
+    if(activeError) throw activeError;
+    if(version !== requestVersion) return;
+
+    const activeIds = [
+      ...new Set((activeProfiles || [])
+        .map(item=>item.auth_user_id)
+        .filter(Boolean))
+    ];
+
+    if(activeIds.length === 0){
+      clearLeaderboard();
+      showMessage("No active members have recorded scores yet.");
+      return;
+    }
+
+    // Load account display names.
+    const {data:profiles,error:profileError} = await client
+      .from("profiles")
+      .select("id,display_name")
+      .in("id",activeIds);
+
+    if(profileError) throw profileError;
+    if(version !== requestVersion) return;
+
+    const names = {};
+
+    (profiles || []).forEach(profile=>{
+      names[profile.id] =
+        profile.display_name || "Vertex Member";
+    });
+
+    const list = activeIds.map(id=>({
+      id,
+      name:names[id] || "Vertex Member",
+      score:totals[id] || 0
+    }));
+
+    // Highest score first. Names break ties consistently.
+    list.sort((a,b)=>{
+      if(b.score !== a.score) return b.score-a.score;
+      return a.name.localeCompare(b.name);
+    });
+
+    // Competition ranking: 1, 1, 3.
+    let previousScore = null;
+    let currentRank = 0;
+
+    list.forEach((item,index)=>{
+      if(previousScore === null || item.score !== previousScore){
+        currentRank = index + 1;
+      }
+
+      item.rank = currentRank;
+      previousScore = item.score;
+    });
+
+    // Top three.
+    const top = $("topThree");
+    top.replaceChildren();
+
+    list.slice(0,3).forEach((item,index)=>{
+      top.appendChild(createTopCard(item,index));
+    });
+
+    // Full ranking.
+    const rankings = $("rankings");
+    rankings.replaceChildren();
+
+    list.forEach((item,index)=>{
+      rankings.appendChild(createRankRow(item,index));
+    });
+
+    // Current member position.
+    const mine = list.find(item=>item.id === currentUser.id);
+    const myPosition = $("myPosition");
+
+    if(mine){
+      myPosition.textContent =
+        "Your current position: #" + mine.rank +
+        " · " + formatScore(mine.score) + " points";
+
+      myPosition.classList.remove("hidden");
+
+      showMessage(
+        "Leaderboard updated. " +
+        list.length + " active member account(s) ranked."
+      );
+    }else{
+      myPosition.classList.add("hidden");
+      showMessage(
+        "You don't have any recorded scores yet."
+      );
+    }
+
+    $("updatedAt").textContent =
+      "Last updated: " + new Date().toLocaleTimeString();
+
+  }catch(error){
+    console.error("Leaderboard error:",error);
+    showMessage("Could not load leaderboard: " + error.message);
+
+  }finally{
+    loading = false;
+    $("refreshButton").disabled = false;
   }
-
-  const totals={};
-
-  (participants||[]).forEach(item=>{
-    const id=item.user_id;
-    if(!id)return;
-    totals[id]=(totals[id]||0)+Number(item.score||0);
-  });
-
-  const userIds=Object.keys(totals);
-
-  if(!userIds.length){
-    message.textContent="No scores available yet.";
-    rankings.innerHTML="";
-    top.innerHTML="";
-    return;
-  }
-
-  const {data:profiles,error:profileError}=await client
-    .from("profiles")
-    .select("id,display_name")
-    .in("id",userIds);
-
-  if(profileError){
-    message.textContent="Could not load member names: "+profileError.message;
-    return;
-  }
-
-  const names={};
-  (profiles||[]).forEach(p=>{
-    names[p.id]=p.display_name||"Vertex Member";
-  });
-
-  const list=userIds.map(id=>({
-    id,
-    name:names[id]||"Vertex Member",
-    score:totals[id]
-  }));
-
-  list.sort((a,b)=>b.score-a.score);
-
-  top.innerHTML="";
-  const medals=["🥇","🥈","🥉"];
-
-  list.slice(0,3).forEach((item,index)=>{
-    top.innerHTML+=`
-      <div class="top-card">
-        <div class="medal">${medals[index]}</div>
-        <div class="top-name">${escapeHTML(item.name)}</div>
-        <div class="points">${formatScore(item.score)}</div>
-        <div class="sub">POINTS</div>
-      </div>`;
-  });
-
-  rankings.innerHTML=list.map((item,index)=>`
-    <div class="rank-row">
-      <div class="rank">#${index+1}</div>
-      <div class="name">
-        ${escapeHTML(item.name)}
-        ${item.id===currentUser.id?'<span class="me">YOU</span>':""}
-      </div>
-      <div class="score">${formatScore(item.score)} pts</div>
-    </div>
-  `).join("");
-
-  const myIndex=list.findIndex(x=>x.id===currentUser.id);
-
-  message.textContent=myIndex>=0
-    ?`Your current position: #${myIndex+1} · ${formatScore(list[myIndex].score)} points`
-    :"You don't have any recorded scores yet.";
 }
 
-function formatScore(value){
-  return Number(value).toLocaleString("en-US",{maximumFractionDigits:2});
+function startRefresh(){
+  stopRefresh();
+
+  refreshTimer = setInterval(()=>{
+    loadLeaderboard();
+  },15000);
 }
 
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,char=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[char]));
+function stopRefresh(){
+  if(refreshTimer){
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+}
+
+$("refreshButton").addEventListener("click",()=>{
+  loadLeaderboard();
+});
+
+client.auth.onAuthStateChange((event,session)=>{
+  if(event === "SIGNED_OUT" || !session){
+    stopRefresh();
+    location.replace("member.html");
+  }
+});
+
+async function initialize(){
+  try{
+    isAuthorized = await checkAccess();
+
+    if(!isAuthorized) return;
+
+    await loadLeaderboard();
+    startRefresh();
+
+  }catch(error){
+    console.error("Initialization error:",error);
+    showMessage("Unable to initialize leaderboard: " + error.message);
+  }
 }
 
 initialize();
 </script>
+
 </body>
 </html>
