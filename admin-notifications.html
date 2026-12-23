@@ -7,232 +7,401 @@
 <meta name="theme-color" content="#0b0b0c">
 <title>Notification Control | Vertex LabX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-:root{--bg:#0b0b0c;--panel:#151517;--line:#303034;--text:#f5f5f5;--muted:#99999f}
+:root{
+  --bg:#0b0b0c;
+  --panel:#151517;
+  --line:#303034;
+  --text:#f5f5f5;
+  --muted:#99999f;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:20px;font-weight:800;letter-spacing:2px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  line-height:1.6;
+}
+header{
+  padding:20px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.logo{
+  font-size:20px;
+  font-weight:800;
+  letter-spacing:2px;
+}
 .logo span{color:var(--muted)}
-.container{max-width:750px;margin:auto;padding:25px 16px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:18px}
-label{display:block;font-size:13px;color:var(--muted);margin:17px 0 7px}
-input,textarea,select{width:100%;padding:12px;background:#202023;color:white;border:1px solid var(--line);border-radius:7px;font:inherit}
-textarea{min-height:100px;resize:vertical}
-button{padding:12px 17px;background:white;color:black;border:0;border-radius:7px;font-weight:700;cursor:pointer;margin-top:18px}
-button:disabled{opacity:.5}
-#notice{display:block;padding:13px;margin-top:15px;border-radius:8px;overflow-wrap:anywhere;background:#202023;color:#ddd}
-#notice.error{background:#351c1c;color:#ffaaaa}
-#notice.ok{background:#183324;color:#9be6b7}
-.small{font-size:12px;color:var(--muted);margin-top:8px}
+.container{
+  max-width:750px;
+  margin:auto;
+  padding:25px 16px;
+}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:20px;
+  margin-top:18px;
+}
+h1{font-size:28px;margin:10px 0}
+label{
+  display:block;
+  font-size:13px;
+  color:var(--muted);
+  margin:17px 0 7px;
+}
+input,textarea,select{
+  width:100%;
+  padding:12px;
+  background:#202023;
+  color:white;
+  border:1px solid var(--line);
+  border-radius:7px;
+  font:inherit;
+}
+textarea{
+  min-height:110px;
+  resize:vertical;
+}
+button{
+  padding:12px 17px;
+  background:white;
+  color:black;
+  border:0;
+  border-radius:7px;
+  font-weight:700;
+  cursor:pointer;
+}
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+.header-btn{
+  margin:0;
+}
+#sendBtn{
+  width:100%;
+  margin-top:20px;
+}
+#notice{
+  display:block;
+  padding:13px;
+  margin-top:15px;
+  border-radius:8px;
+  overflow-wrap:anywhere;
+  background:#202023;
+  color:#ddd;
+}
+#notice.error{
+  background:#351c1c;
+  color:#ffaaaa;
+}
+#notice.ok{
+  background:#183324;
+  color:#9be6b7;
+}
+.small{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:8px;
+}
+@media(max-width:500px){
+  header{padding:15px}
+  h1{font-size:24px}
+  .panel{padding:16px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
- <div class="logo">VERTEX <span>LABX</span></div>
- <button type="button" onclick="location.href='admin.html'">Dashboard</button>
+  <div class="logo">VERTEX <span>LABX</span></div>
+  <button type="button" class="header-btn"
+    onclick="location.href='admin.html'">
+    Dashboard
+  </button>
 </header>
 
 <div class="container">
- <h1>Notification Control</h1>
- <div class="small">Send notifications to community members.</div>
 
- <div id="notice">Initializing...</div>
+  <h1>Notification Control</h1>
+  <div class="small">Send notifications to community members.</div>
 
- <div class="panel">
+  <div id="notice" role="status" aria-live="polite">
+    Initializing...
+  </div>
 
-  <label>Recipient</label>
-  <select id="recipient">
-   <option value="all">All Members</option>
-  </select>
+  <div class="panel">
 
-  <label>Notification Title</label>
-  <input id="title" maxlength="100" placeholder="Notification title">
+    <label for="recipient">Recipient</label>
+    <select id="recipient" disabled>
+      <option value="all">All Members</option>
+    </select>
 
-  <label>Message</label>
-  <textarea id="message" maxlength="1000" placeholder="Write your notification..."></textarea>
+    <label for="title">Notification Title</label>
+    <input
+      id="title"
+      maxlength="100"
+      placeholder="Notification title"
+    >
 
-  <label>Notification Type</label>
-  <select id="type">
-   <option value="announcement">Announcement</option>
-   <option value="game">Game Event</option>
-   <option value="poll">Poll</option>
-   <option value="system">System</option>
-  </select>
+    <label for="message">Message</label>
+    <textarea
+      id="message"
+      maxlength="1000"
+      placeholder="Write your notification..."
+    ></textarea>
 
-  <label>Target Link (optional)</label>
-  <input id="link" placeholder="community.html">
+    <label for="type">Notification Type</label>
+    <select id="type">
+      <option value="announcement">Announcement</option>
+      <option value="game">Game Event</option>
+      <option value="poll">Poll</option>
+      <option value="system">System</option>
+    </select>
 
-  <button type="button" id="sendBtn" onclick="sendNotification()">
-   Send Notification
-  </button>
+    <label for="link">Target Link (optional)</label>
+    <input
+      id="link"
+      maxlength="500"
+      placeholder="community.html"
+    >
 
- </div>
+    <div class="small">
+      Leave the target link empty if no destination is required.
+    </div>
+
+    <button type="button" id="sendBtn" disabled>
+      Send Notification
+    </button>
+
+  </div>
 </div>
 
 <script>
-const SUPABASE_URL="https://xnwnzhhtziejtnxtvfay.supabase.co";
-const SUPABASE_KEY="sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+const SUPABASE_URL =
+  "https://xnwnzhhtziejtnxtvfay.supabase.co";
 
-let db=null;
-let adminReady=false;
+const SUPABASE_KEY =
+  "sb_publishable_YLjKdLRbzcLkbPePc0BuIw_vz1bZO3i";
+
+let db = null;
+let adminReady = false;
+
+const $ = id => document.getElementById(id);
 
 function show(message,type=""){
- const box=document.getElementById("notice");
- box.textContent=message;
- box.className=type;
- box.style.display="block";
+  const box=$("notice");
+  box.textContent=message;
+  box.className=type;
+  box.style.display="block";
+}
+
+function validLink(link){
+  if(!link)return true;
+
+  return /^(https?:\/\/|\/|[a-zA-Z0-9_-]+\.html(?:[?#].*)?$)/.test(link);
 }
 
 async function initialize(){
+  try{
+    if(!window.supabase){
+      throw new Error("Supabase library could not load.");
+    }
 
- try{
+    db=window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
 
-  if(!window.supabase){
-   throw new Error("Supabase library could not load.");
+    const {data:{session},error:authError} =
+      await db.auth.getSession();
+
+    if(authError)throw authError;
+
+    if(!session){
+      throw new Error(
+        "Please login to your admin account first."
+      );
+    }
+
+    const {data:profile,error:profileError} = await db
+      .from("profiles")
+      .select("role")
+      .eq("id",session.user.id)
+      .single();
+
+    if(profileError)throw profileError;
+
+    const role=String(profile?.role||"")
+      .trim()
+      .toLowerCase();
+
+    if(!["admin","owner"].includes(role)){
+      throw new Error("Admin access required.");
+    }
+
+    const {data:members,error:memberError} = await db
+      .from("profiles")
+      .select("id,display_name")
+      .eq("role","member")
+      .order("display_name");
+
+    if(memberError)throw memberError;
+
+    const select=$("recipient");
+
+    select.innerHTML='<option value="all">All Members</option>';
+
+    (members||[]).forEach(member=>{
+      const option=document.createElement("option");
+      option.value=member.id;
+      option.textContent=member.display_name||"Member";
+      select.appendChild(option);
+    });
+
+    adminReady=true;
+    select.disabled=false;
+    $("sendBtn").disabled=false;
+
+    show(
+      "Ready. "+(members||[]).length+" members loaded.",
+      "ok"
+    );
+
+  }catch(error){
+    console.error("Initialization error:",error);
+    show(
+      "INITIALIZATION ERROR: "+error.message,
+      "error"
+    );
   }
-
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-  const {data:{session},error:authError}=await db.auth.getSession();
-
-  if(authError)throw authError;
-
-  if(!session){
-   throw new Error("Please login to your admin account first.");
-  }
-
-  const {data:profile,error:profileError}=await db
-   .from("profiles")
-   .select("role")
-   .eq("id",session.user.id)
-   .single();
-
-  if(profileError)throw profileError;
-
-  const role=String(profile.role||"").trim().toLowerCase();
-
-  if(!["admin","owner"].includes(role)){
-   throw new Error("Admin access required.");
-  }
-
-  const {data:members,error:memberError}=await db
-   .from("profiles")
-   .select("id,display_name")
-   .eq("role","member")
-   .order("display_name");
-
-  if(memberError)throw memberError;
-
-  const select=document.getElementById("recipient");
-
-  (members||[]).forEach(member=>{
-   const option=document.createElement("option");
-   option.value=member.id;
-   option.textContent=member.display_name||"Member";
-   select.appendChild(option);
-  });
-
-  adminReady=true;
-  show("Ready. "+members.length+" members loaded.","ok");
-
- }catch(error){
-  show("INITIALIZATION ERROR: "+error.message,"error");
- }
-
 }
 
 async function sendNotification(){
+  const btn=$("sendBtn");
 
- const btn=document.getElementById("sendBtn");
-
- if(!adminReady){
-  show("Admin verification incomplete. Reload the page.","error");
-  return;
- }
-
- const title=document.getElementById("title").value.trim();
- const message=document.getElementById("message").value.trim();
- const type=document.getElementById("type").value;
- const link=document.getElementById("link").value.trim();
- const selected=document.getElementById("recipient").value;
-
- if(!title||!message){
-  show("Please enter both title and message.","error");
-  return;
- }
-
- if(link&&!/^(https?:\/\/|\/|[a-zA-Z0-9_-]+\.html(?:[?#].*)?$)/.test(link)){
-  show("Invalid target link.","error");
-  return;
- }
-
- btn.disabled=true;
- btn.textContent="Sending...";
- show("Sending notification...");
-
- try{
-
-  let query=db
-   .from("profiles")
-   .select("id")
-   .eq("role","member");
-
-  if(selected!=="all"){
-   query=query.eq("id",selected);
+  if(!adminReady){
+    show(
+      "Admin verification incomplete. Reload the page.",
+      "error"
+    );
+    return;
   }
 
-  const {data:members,error:membersError}=await query;
+  const title=$("title").value.trim();
+  const message=$("message").value.trim();
+  const type=$("type").value;
+  const link=$("link").value.trim();
+  const selected=$("recipient").value;
 
-  if(membersError)throw new Error("Recipient error: "+membersError.message);
-
-  if(!members||members.length===0){
-   throw new Error("No recipients found.");
+  if(!title||!message){
+    show("Please enter both title and message.","error");
+    return;
   }
 
-  const rows=members.map(member=>({
-   user_id:member.id,
-   title:title,
-   body:message,
-   notification_type:type,
-   target_url:link||null
-  }));
-
-  const {error:insertError}=await db
-   .from("vlx_notifications")
-   .insert(rows);
-
-  if(insertError){
-   throw new Error("Database rejected notification: "+insertError.message+
-    " (Code: "+insertError.code+")");
+  if(!validLink(link)){
+    show("Invalid target link.","error");
+    return;
   }
 
-  show("SUCCESS: Notification sent to "+members.length+" member(s).","ok");
+  btn.disabled=true;
+  btn.textContent="Sending...";
+  show("Sending notification...");
 
-  document.getElementById("title").value="";
-  document.getElementById("message").value="";
-  document.getElementById("link").value="";
+  try{
+    let query=db
+      .from("profiles")
+      .select("id")
+      .eq("role","member");
 
- }catch(error){
+    if(selected!=="all"){
+      query=query.eq("id",selected);
+    }
 
-  show("SEND ERROR: "+error.message,"error");
+    const {data:members,error:membersError}=await query;
 
- }finally{
+    if(membersError){
+      throw new Error(
+        "Recipient error: "+membersError.message
+      );
+    }
 
-  btn.disabled=false;
-  btn.textContent="Send Notification";
+    if(!members||members.length===0){
+      throw new Error("No recipients found.");
+    }
 
- }
+    const rows=members.map(member=>({
+      user_id:member.id,
+      title:title,
+      body:message,
+      notification_type:type,
+      target_url:link||null,
+      is_read:false
+    }));
 
+    const {error:insertError}=await db
+      .from("vlx_notifications")
+      .insert(rows);
+
+    if(insertError){
+      throw new Error(
+        "Database rejected notification: "+
+        insertError.message+
+        " (Code: "+insertError.code+")"
+      );
+    }
+
+    show(
+      "SUCCESS: Notification sent to "+
+      members.length+" member(s).",
+      "ok"
+    );
+
+    $("title").value="";
+    $("message").value="";
+    $("link").value="";
+
+  }catch(error){
+    console.error("Notification error:",error);
+
+    show(
+      "SEND ERROR: "+error.message,
+      "error"
+    );
+
+  }finally{
+    btn.disabled=false;
+    btn.textContent="Send Notification";
+  }
 }
 
-window.addEventListener("error",function(event){
- show("JAVASCRIPT ERROR: "+event.message,"error");
+$("sendBtn").addEventListener(
+  "click",
+  sendNotification
+);
+
+window.addEventListener("error",event=>{
+  show(
+    "JAVASCRIPT ERROR: "+event.message,
+    "error"
+  );
 });
 
-window.addEventListener("unhandledrejection",function(event){
- show("ASYNC ERROR: "+(event.reason?.message||String(event.reason)),"error");
+window.addEventListener("unhandledrejection",event=>{
+  show(
+    "ASYNC ERROR: "+
+    (event.reason?.message||String(event.reason)),
+    "error"
+  );
 });
 
 initialize();
